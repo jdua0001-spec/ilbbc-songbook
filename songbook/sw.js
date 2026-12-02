@@ -1,21 +1,34 @@
-// Songbook offline service worker.
-//
-// Bump CACHE_NAME any time you deploy a change and want to force
-// every visitor's cache to refresh cleanly. Old cache versions are
-// removed automatically on activate.
-var CACHE_NAME = "ilbbc-shell-v7";
 
+// ILBBC Songbook — Offline Service Worker
+
+var CACHE_NAME = "ilbbc-shell-v9";
+
+// Essential application files
+var APP_FILES = ["./", "./index.html", "./css/style.css", "./js/app.js"];
+
+// Install and cache the application shell
 self.addEventListener("install", function (event) {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.addAll(APP_FILES);
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
 });
 
+// Activate the new service worker
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
       return Promise.all(
         names
-          .filter(function (name) { return name !== CACHE_NAME; })
-          .map(function (name) { return caches.delete(name); })
+          .filter(function (name) {
+            return name !== CACHE_NAME;
+          })
+          .map(function (name) {
+            return caches.delete(name);
+          })
       );
     }).then(function () {
       return self.clients.claim();
@@ -23,25 +36,47 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+// Handle application resource requests
 self.addEventListener("fetch", function (event) {
-  var url = event.request.url;
+  var request = event.request;
+  var url = new URL(request.url);
 
-  // Never intercept live data or realtime calls — those must always
-  // hit the network (or fail loudly) so the app's own offline queue
-  // logic can handle them, rather than silently serving stale data.
-  if (event.request.method !== "GET") return;
-  if (url.indexOf("supabase.co") !== -1) return;
+  // Only handle GET requests
+  if (request.method !== "GET") return;
+
+  // Do not intercept Supabase requests
+  if (url.hostname.indexOf("supabase.co") !== -1) return;
+
+  // Do not intercept external resources
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(function (cache) {
-      return fetch(event.request).then(function (response) {
+    caches.match(request).then(function (cachedResponse) {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+
+      return fetch(request).then(function (response) {
         if (response && response.ok) {
-          cache.put(event.request, response.clone());
+          var copy = response.clone();
+
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(request, copy);
+          });
         }
+
         return response;
       }).catch(function () {
-        return cache.match(event.request).then(function (cached) {
-          return cached || Promise.reject("offline-and-not-cached");
+        // A navigation can use the cached app shell even when the host
+        // URL itself was not previously stored as a cache key.
+        if (request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+        return new Response("You are offline and this file is not cached.", {
+          status: 503,
+          headers: {
+            "Content-Type": "text/plain"
+          }
         });
       });
     })

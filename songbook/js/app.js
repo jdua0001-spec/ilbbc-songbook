@@ -240,7 +240,11 @@
     var changed = state.isEditor !== isEditor;
     state.isEditor = isEditor;
     if (!isEditor && state.mode === "edit") { state.mode = "view"; state.editingDraft = null; }
+    if (!isEditor && typeof lessonPageState !== "undefined" && lessonPageState && lessonPageState.view === "form") {
+      lessonPageState.view = lessonPageState.editId ? "reader" : (lessonPageState.category ? "category" : "home");
+    }
     renderAll();
+    if (typeof renderBiblicalLessons === "function") renderBiblicalLessons();
     if (isEditor && changed) flushPendingQueue();
   }
 
@@ -348,7 +352,14 @@
   function fetchAndSetSongs() {
     if (!db) {
       state.loading = false;
-      state.loadError = "no-client";
+      var cached = loadCachedSongs();
+      state.offline = true;
+      if (cached) {
+        state.songs = mergeWithPending(cached);
+        state.loadError = null;
+      } else {
+        state.loadError = "no-client";
+      }
       renderAll();
       return;
     }
@@ -967,6 +978,59 @@
   var lessonPageState = { view: "home", category: "", lessonId: "", query: "" };
   var lessonsPageEl = document.getElementById("lessonsPage");
   var lessonContentEl = document.getElementById("lessonContent");
+  var LESSONS_CACHE_KEY = "songbook:lessons";
+
+  function normalizeLesson(row) {
+    return { id: row.id, title: row.title, body: row.body, order: Number(row.sort_order || row.order || 0), category: row.category };
+  }
+
+  function cacheLessons() {
+    try { localStorage.setItem(LESSONS_CACHE_KEY, JSON.stringify(BIBLICAL_LESSONS)); } catch (e) {}
+  }
+
+  function loadCachedLessons() {
+    try {
+      var cached = JSON.parse(localStorage.getItem(LESSONS_CACHE_KEY) || "null");
+      if (Array.isArray(cached) && cached.length) BIBLICAL_LESSONS = cached;
+    } catch (e) {}
+  }
+
+  function loadBiblicalLessons() {
+    if (!db) return;
+    db.from("biblical_lessons").select("id,title,body,sort_order,category").order("sort_order", { ascending: true })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        if (Array.isArray(res.data) && res.data.length) {
+          BIBLICAL_LESSONS = res.data.map(normalizeLesson);
+          cacheLessons();
+          renderBiblicalLessons();
+        }
+      }).catch(function () {});
+  }
+
+  function renderLessonEditorBar() {
+    var bar = el("div", "lesson-editor-bar");
+    if (state.session && state.session.user && state.session.user.email) {
+      bar.appendChild(el("span", "lesson-editor-identity", (canEdit() ? "Editor: " : "Signed in: ") + state.session.user.email));
+      var signOut = el("button", "text-btn", "Sign out");
+      signOut.type = "button";
+      signOut.addEventListener("click", signOutEditor);
+      bar.appendChild(signOut);
+    } else {
+      bar.appendChild(el("span", "lesson-editor-identity", "Lessons are viewable by everyone"));
+      var signIn = el("button", "text-btn", "Editor sign in");
+      signIn.type = "button";
+      signIn.addEventListener("click", openAuthModal);
+      bar.appendChild(signIn);
+    }
+    if (canEdit() && lessonPageState.view !== "form") {
+      var add = el("button", "lesson-action-btn primary", "+ Add lesson");
+      add.type = "button";
+      add.setAttribute("data-lesson-edit", "new");
+      bar.appendChild(add);
+    }
+    return bar;
+  }
 
   function lessonsInCategory(category) {
     return BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === category; });
@@ -974,6 +1038,7 @@
 
   function renderLessonHome() {
     lessonContentEl.innerHTML = "";
+    lessonContentEl.appendChild(renderLessonEditorBar());
     lessonContentEl.appendChild(el("p", "page-eyebrow", "PAGTUON SA PULONG SA DIOS"));
     lessonContentEl.appendChild(el("h1", null, "Biblical Lessons"));
     lessonContentEl.appendChild(el("p", "page-intro", "Mga leksyon sa Cebuano alang sa pagtuon ug pagtudlo sa Pulong sa Dios."));
@@ -997,6 +1062,7 @@
 
   function renderLessonCategory() {
     lessonContentEl.innerHTML = "";
+    lessonContentEl.appendChild(renderLessonEditorBar());
     var category = lessonPageState.category;
     var items = lessonsInCategory(category);
     lessonContentEl.appendChild(el("p", "page-eyebrow", "BIBLICAL LESSONS"));
@@ -1039,6 +1105,7 @@
     var items = lessonsInCategory(lesson.category);
     var index = items.findIndex(function (item) { return item.id === lesson.id; });
     lessonContentEl.innerHTML = "";
+    lessonContentEl.appendChild(renderLessonEditorBar());
     var reader = el("article", "lesson-reader");
     var back = el("button", "lesson-back-btn", "← Balik sa lista sa leksyon");
     back.type = "button";
@@ -1046,6 +1113,14 @@
     reader.appendChild(back);
     reader.appendChild(el("p", "lesson-reader-meta", lesson.category));
     reader.appendChild(el("h1", null, lesson.title));
+    if (canEdit()) {
+      var actions = el("div", "lesson-reader-actions");
+      var edit = el("button", "lesson-action-btn", "Edit lesson");
+      edit.type = "button"; edit.setAttribute("data-lesson-edit", lesson.id);
+      var remove = el("button", "lesson-action-btn danger", "Delete lesson");
+      remove.type = "button"; remove.setAttribute("data-lesson-delete", lesson.id);
+      actions.appendChild(edit); actions.appendChild(remove); reader.appendChild(actions);
+    }
     var body = el("div", "lesson-reader-body");
     lesson.body.split(/\n\s*\n/).forEach(function (paragraph) {
       if (paragraph.trim()) body.appendChild(el("p", null, paragraph.trim()));
@@ -1067,12 +1142,79 @@
 
   function renderBiblicalLessons() {
     if (!lessonContentEl) return;
-    if (lessonPageState.view === "category") renderLessonCategory();
+    if (lessonPageState.view === "form") renderLessonForm();
+    else if (lessonPageState.view === "category") renderLessonCategory();
     else if (lessonPageState.view === "reader") renderLessonReader();
     else renderLessonHome();
   }
 
+  function renderLessonForm() {
+    var existing = BIBLICAL_LESSONS.find(function (item) { return item.id === lessonPageState.editId; });
+    lessonContentEl.innerHTML = "";
+    lessonContentEl.appendChild(renderLessonEditorBar());
+    var form = el("form", "lesson-edit-form");
+    form.appendChild(el("p", "page-eyebrow", "LESSON EDITOR"));
+    form.appendChild(el("h1", null, existing ? "Edit lesson" : "Add lesson"));
+    var titleLabel = el("label", "lesson-field", "Lesson title");
+    var title = el("input", "lesson-title-input"); title.name = "title"; title.required = true; title.maxLength = 180; title.value = existing ? existing.title : "";
+    titleLabel.appendChild(title); form.appendChild(titleLabel);
+    var categoryLabel = el("label", "lesson-field", "Category");
+    var category = el("select", "lesson-category-input"); category.name = "category";
+    ["Fundamental Bible Doctrines", "Sunday School Lessons"].forEach(function (name) {
+      var option = el("option", null, name); option.value = name; category.appendChild(option);
+    });
+    category.value = existing ? existing.category : (lessonPageState.category || "Fundamental Bible Doctrines");
+    categoryLabel.appendChild(category); form.appendChild(categoryLabel);
+    var bodyLabel = el("label", "lesson-field", "Lesson content");
+    var body = el("textarea", "lesson-body-input"); body.name = "body"; body.required = true; body.rows = 14; body.value = existing ? existing.body : "";
+    bodyLabel.appendChild(body); form.appendChild(bodyLabel);
+    var message = el("p", "lesson-form-message"); message.setAttribute("aria-live", "polite"); form.appendChild(message);
+    var actions = el("div", "lesson-form-actions");
+    var cancel = el("button", "lesson-action-btn", "Cancel"); cancel.type = "button"; cancel.setAttribute("data-lesson-action", existing ? "reader" : (lessonPageState.category ? "category" : "home"));
+    var save = el("button", "lesson-action-btn primary", "Save lesson"); save.type = "submit";
+    actions.appendChild(cancel); actions.appendChild(save); form.appendChild(actions);
+    lessonContentEl.appendChild(form);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!canEdit() || !db) { message.textContent = "Sign in as an editor and connect to the internet to save lessons."; return; }
+      save.disabled = true; message.textContent = "Saving…";
+      var selectedCategory = category.value;
+      var current = existing || { id: "lesson-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), order: 0 };
+      var nextOrder = lessonsInCategory(selectedCategory).reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
+      var lesson = { id: current.id, title: title.value.trim(), body: body.value.trim(), category: selectedCategory,
+        sort_order: existing && existing.category === selectedCategory ? existing.order : nextOrder };
+      db.from("biblical_lessons").upsert(lesson, { onConflict: "id" }).then(function (res) {
+        if (res.error) throw res.error;
+        var normalized = normalizeLesson(lesson);
+        var index = BIBLICAL_LESSONS.findIndex(function (item) { return item.id === normalized.id; });
+        if (index < 0) BIBLICAL_LESSONS.push(normalized); else BIBLICAL_LESSONS[index] = normalized;
+        BIBLICAL_LESSONS.sort(function (a, b) { return a.order - b.order; });
+        cacheLessons();
+        lessonPageState.category = selectedCategory; lessonPageState.lessonId = normalized.id; lessonPageState.view = "reader";
+        renderBiblicalLessons();
+      }).catch(function () { save.disabled = false; message.textContent = "Could not save. Check your connection and editor permissions, then try again."; });
+    });
+  }
+
   lessonsPageEl.addEventListener("click", function (event) {
+    var editButton = event.target.closest("[data-lesson-edit]");
+    if (editButton) {
+      lessonPageState.editId = editButton.getAttribute("data-lesson-edit") === "new" ? "" : editButton.getAttribute("data-lesson-edit");
+      lessonPageState.view = "form"; renderBiblicalLessons(); return;
+    }
+    var deleteButton = event.target.closest("[data-lesson-delete]");
+    if (deleteButton) {
+      var deleteId = deleteButton.getAttribute("data-lesson-delete");
+      var deleting = BIBLICAL_LESSONS.find(function (item) { return item.id === deleteId; });
+      if (!canEdit() || !deleting || !window.confirm("Delete ‘" + deleting.title + "’? This cannot be undone.")) return;
+      if (!db) { window.alert("Connect to the internet to delete lessons."); return; }
+      db.from("biblical_lessons").delete().eq("id", deleteId).then(function (res) {
+        if (res.error) throw res.error;
+        BIBLICAL_LESSONS = BIBLICAL_LESSONS.filter(function (item) { return item.id !== deleteId; });
+        cacheLessons(); lessonPageState.view = "category"; renderBiblicalLessons();
+      }).catch(function () { window.alert("Could not delete the lesson. Check your connection and editor permissions."); });
+      return;
+    }
     var categoryButton = event.target.closest("[data-lesson-category]");
     if (categoryButton) {
       lessonPageState.category = categoryButton.getAttribute("data-lesson-category");
@@ -1097,6 +1239,7 @@
     var action = event.target.closest("[data-lesson-action]");
     if (action) {
       if (action.getAttribute("data-lesson-action") === "home") lessonPageState.view = "home";
+      else if (action.getAttribute("data-lesson-action") === "reader") lessonPageState.view = "reader";
       else { lessonPageState.view = "category"; lessonPageState.query = ""; }
       renderBiblicalLessons();
     }
@@ -2322,9 +2465,20 @@
   applySidebar();
   showSection("home");
   state.lists = loadLists();
+  loadCachedLessons();
+  cacheLessons();
+  // Paint the last synced copy immediately. The remote request below can
+  // refresh it when available, but must never be required to open the book.
+  var startupCache = loadCachedSongs();
+  if (startupCache) {
+    state.songs = mergeWithPending(startupCache);
+    state.loading = false;
+    state.offline = !navigator.onLine;
+  }
   updateThemeLabel();
   renderAll();
   fetchAndSetSongs();
+  loadBiblicalLessons();
   subscribeRealtime();
   initAuth();
 

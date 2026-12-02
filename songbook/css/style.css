@@ -915,6 +915,18 @@
 .lesson-reader-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .lesson-nav-btn:disabled { opacity: .4; cursor: not-allowed; }
 .lesson-note { margin-top: 18px; color: var(--ink-faint); font-size: 12px; line-height: 1.6; }
+.lesson-editor-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 36px; margin-bottom: 18px; }
+.lesson-editor-identity { margin-right: auto; color: var(--ink-faint); font-size: 12px; }
+.lesson-action-btn { padding: 9px 13px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper-raised); color: var(--ink); font: inherit; font-weight: 600; }
+.lesson-action-btn.primary { border-color: var(--amber-deep); background: var(--amber-deep); color: #fff; }
+.lesson-action-btn.danger { border-color: #a33b32; color: #a33b32; }
+.lesson-reader-actions, .lesson-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.lesson-edit-form { max-width: 760px; }
+.lesson-field { display: grid; gap: 7px; margin: 18px 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.lesson-title-input, .lesson-category-input, .lesson-body-input { width: 100%; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper-raised); color: var(--ink); font: inherit; }
+.lesson-body-input { resize: vertical; line-height: 1.65; }
+.lesson-form-message { min-height: 1.4em; color: #a33b32; font-size: 13px; }
+.lesson-form-actions { justify-content: flex-end; margin-top: 20px; }
 @media (max-width: 760px) {
   .lesson-category-grid { grid-template-columns: 1fr; }
   .lesson-toolbar { align-items: stretch; }
