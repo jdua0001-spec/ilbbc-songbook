@@ -2395,7 +2395,7 @@
     });
     closeDrawer();
     var menuButton = document.getElementById("openDrawer");
-    menuButton.textContent = "Hymns";
+    menuButton.textContent = "☰";
     menuButton.setAttribute("aria-label", "Open hymn list");
     if (page === "hymns") renderAll();
     if (page === "lessons") renderBiblicalLessons();
