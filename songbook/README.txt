@@ -14,6 +14,7 @@ WHAT CHANGED
 - Biblical Lessons includes editor sign-in, add/edit forms, and confirmed deletion. Lesson changes are shared through Supabase.
 - Guide to Soul Winning presents an original Cebuano four-part approach using the Romans Road: start a respectful conversation, explain the Gospel, invite a voluntary response, and follow up.
 - Existing hymn search, lyrics/chords, transpose, editor sign-in, song lists, and offline song cache are retained.
+- The app shell checks for fresh HTML, CSS, and JavaScript when online, falls back to cached files offline, and prompts when a service-worker update is ready.
 
 SUPABASE SETUP REQUIRED FOR SHARED LESSON EDITING
 1. Back up your current Supabase project before applying schema changes.

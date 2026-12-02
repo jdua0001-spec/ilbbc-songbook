@@ -1,7 +1,7 @@
 
 // ILBBC Songbook — Offline Service Worker
 
-var CACHE_NAME = "ilbbc-shell-v12";
+var CACHE_NAME = "ilbbc-shell-v13";
 
 // Essential application files
 var APP_FILES = ["./", "./index.html", "./css/style.css", "./js/app.js"];
@@ -50,7 +50,29 @@ self.addEventListener("fetch", function (event) {
   // Do not intercept external resources
   if (url.origin !== self.location.origin) return;
 
+  var isAppShell = request.mode === "navigate" ||
+    /\/index\.html$/.test(url.pathname) ||
+    /\/css\/style\.css$/.test(url.pathname) ||
+    /\/js\/app\.js$/.test(url.pathname);
+
   event.respondWith(
+    isAppShell
+      ? fetch(request, { cache: "no-store" }).then(function (response) {
+          if (response && response.ok) {
+            caches.open(CACHE_NAME).then(function (cache) { cache.put(request, response.clone()); });
+          }
+          return response;
+        }).catch(function () {
+          return caches.match(request).then(function (cachedResponse) {
+            if (cachedResponse) return cachedResponse;
+            if (request.mode === "navigate") return caches.match("./index.html");
+            return new Response("You are offline and this file is not cached.", {
+              status: 503,
+              headers: { "Content-Type": "text/plain" }
+            });
+          });
+        })
+      :
     caches.match(request).then(function (cachedResponse) {
       if (cachedResponse) {
         return cachedResponse;

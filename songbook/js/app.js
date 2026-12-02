@@ -2481,18 +2481,42 @@
   subscribeRealtime();
   initAuth();
 
-  // Real caching service worker, so the app shell itself (this page,
-  // the font stylesheet, the Supabase library) loads with no network
-  // at all once it's been opened successfully one time. This is a real
-  // sw.js file sitting next to index.html — much more reliable than a
-  // blob-registered worker, since browsers know how to detect and
-  // apply updates to an actual file automatically. Registration is
-  // wrapped in try/catch and silently no-ops if sw.js isn't present
-  // (e.g. when this HTML is opened as a single standalone file) —
-  // nothing else in the app depends on it.
+  // Register the offline worker and check for newer versions whenever
+  // the app opens, returns to the foreground, or reconnects.
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      var updateNotice = document.getElementById("appUpdateNotice");
+      var applyUpdate = document.getElementById("appUpdateApply");
+      var dismissUpdate = document.getElementById("appUpdateLater");
+
+      function showUpdateWhenReady(worker) {
+        if (!worker) return;
+        worker.addEventListener("statechange", function () {
+          if (worker.state === "installed" && navigator.serviceWorker.controller && updateNotice) {
+            updateNotice.hidden = false;
+          }
+        });
+      }
+
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (registration) {
+        if (registration.waiting && navigator.serviceWorker.controller && updateNotice) updateNotice.hidden = false;
+        if (registration.installing) showUpdateWhenReady(registration.installing);
+        registration.addEventListener("updatefound", function () {
+          showUpdateWhenReady(registration.installing);
+        });
+
+        function checkForAppUpdate() {
+          if (navigator.onLine) registration.update().catch(function () {});
+        }
+        checkForAppUpdate();
+        window.addEventListener("online", checkForAppUpdate);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") checkForAppUpdate();
+        });
+      }).catch(function () {});
+
+      if (applyUpdate) applyUpdate.addEventListener("click", function () { window.location.reload(); });
+      if (dismissUpdate) dismissUpdate.addEventListener("click", function () { updateNotice.hidden = true; });
     }
   } catch (e) {}
 

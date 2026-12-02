@@ -988,7 +988,12 @@
 .soul-reference-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .soul-reference-list span { padding: 8px 11px; border-radius: 5px; background: var(--amber-wash); color: var(--amber-deep); font-size: 13px; font-weight: 650; }
 .soul-guide-last { padding-bottom: 10px; }
+.app-update-notice { position: fixed; z-index: 30; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-raised); color: var(--ink); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; }
+.app-update-notice[hidden] { display: none; }
+.app-update-notice button { border: 0; background: none; color: var(--amber-deep); font: inherit; font-weight: 700; white-space: nowrap; }
+.app-update-notice .app-update-later { color: var(--ink-faint); font-weight: 500; }
 @media (max-width: 760px) {
+  .app-update-notice { flex-wrap: wrap; justify-content: center; gap: 8px 12px; text-align: center; }
   .soul-guide-grid { grid-template-columns: 1fr; }
   .soul-guide-nav { gap: 7px; }
   .soul-guide-nav a { font-size: 11px; }
