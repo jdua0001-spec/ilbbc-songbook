@@ -2357,9 +2357,7 @@
   // 13. MOBILE NAVIGATION DRAWER
 
   var appEl = document.getElementById("app");
-  function openDrawer() { appEl.classList.add("drawer-open"); }
   function closeDrawer() { appEl.classList.remove("drawer-open"); }
-  document.getElementById("openDrawer").addEventListener("click", openDrawer);
   document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
   document.getElementById("scrim").addEventListener("click", closeDrawer);
 
@@ -2375,6 +2373,7 @@
   function showSection(page) {
     if (!sectionPages[page]) return;
     var app = document.getElementById("app");
+    app.setAttribute("data-current-page", page);
     app.classList.remove("section-home", "section-lessons", "section-soul-winning");
     if (page !== "hymns") app.classList.add("section-" + page);
 
@@ -2394,9 +2393,9 @@
       else button.removeAttribute("aria-current");
     });
     closeDrawer();
-    var menuButton = document.getElementById("openDrawer");
-    menuButton.textContent = "☰";
-    menuButton.setAttribute("aria-label", "Open hymn list");
+    if (page === "hymns" && window.matchMedia && window.matchMedia("(max-width: 760px)").matches) {
+      app.classList.add("drawer-open");
+    }
     if (page === "hymns") renderAll();
     if (page === "lessons") renderBiblicalLessons();
   }
