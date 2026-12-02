@@ -11,7 +11,7 @@ WHAT CHANGED
 - Added sidebar navigation for Hymns, Biblical Lessons, and Guide to Soul Winning.
 - Hamburger button controls the sidebar on desktop and the slide-out drawer on mobile.
 - Desktop side-handle toggle remains available; mobile drawer closes when a section is selected, the scrim is tapped, or Escape is pressed.
-- Biblical Lessons includes editor sign-in, add/edit forms, and confirmed deletion. Lesson changes are shared through Supabase.
+- Biblical Lessons includes Fundamental Bible Doctrines, Sunday School Lessons, and a Cebuano Discipleship Lessons pathway, plus editor sign-in, add/edit forms, and confirmed deletion. Lesson changes are shared through Supabase.
 - Guide to Soul Winning presents an original Cebuano four-part approach using the Romans Road: start a respectful conversation, explain the Gospel, invite a voluntary response, and follow up.
 - Existing hymn search, lyrics/chords, transpose, editor sign-in, song lists, and offline song cache are retained.
 - The app shell checks for fresh HTML, CSS, and JavaScript when online, falls back to cached files offline, and prompts when a service-worker update is ready.
@@ -19,7 +19,7 @@ WHAT CHANGED
 SUPABASE SETUP REQUIRED FOR SHARED LESSON EDITING
 1. Back up your current Supabase project before applying schema changes.
 2. Open Supabase Dashboard -> SQL Editor.
-3. Run learning_resources_setup.sql from the songbook folder. This creates and seeds the shared lessons table and enables row-level security.
+3. Run learning_resources_setup.sql from the songbook folder. This creates or updates the category constraint, seeds the lessons, and enables row-level security. Re-run it after deploying the added discipleship category.
 4. The SQL expects the existing public.is_editor() function used by the hymn editor to be present and to return true for approved editors.
 5. Test while signed out: lessons should be readable, but add/edit/delete controls should not appear.
 6. Sign in with an approved editor account and test adding, editing, and deleting a lesson.
