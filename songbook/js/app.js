@@ -2591,12 +2591,6 @@
   }
 
   function updateSoulVerseEditorAccess(editable) {
-    document.getElementById("soulVerseVersion").textContent = editable
-      ? "Temporaryong Cebuano nga pagpasabot · editor lamang ang makausab"
-      : "Temporaryong Cebuano nga pagpasabot";
-    document.getElementById("soulVerseCredit").textContent = editable
-      ? "Dili kini kinutlo gikan sa usa ka hubad sa Bibliya. Ang mga kausaban ipaambit sa tanang mobisita."
-      : "Temporaryong pagpasabot kini, dili kinutlo gikan sa usa ka hubad sa Bibliya.";
     soulVerseSave.hidden = !editable;
     document.getElementById("soulVerseModalActions").hidden = !editable;
   }
