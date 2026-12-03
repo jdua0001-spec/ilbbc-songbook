@@ -141,26 +141,8 @@
     flex-shrink: 0;
   }
 
-  .wordmark {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 14px;
-  }
-
-  .wordmark .glyph { line-height: 0; flex-shrink: 0; }
-  .wordmark .glyph svg { display: block; width: 44px; height: 44px; }
-
-  .wordmark .name {
-    flex: 1;
-    min-width: 0;
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 1.25;
-    letter-spacing: 0.01em;
-  }
-
+  .sidebar-mobile-head { display: none; }
+  .sidebar-context-title { padding: 8px 0 3px; color: var(--ink); font-family: var(--font-display); font-size: 16px; font-weight: 600; }
   .close-drawer {
     display: none;
     background: none;
@@ -339,15 +321,6 @@
     top: 0;
     z-index: 3;
   }
-  .menu-btn {
-    background: none;
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 6px 10px;
-    color: var(--ink);
-    font-size: 14px;
-  }
-
   .stage {
     max-width: 720px;
     margin: 0 auto;
@@ -822,7 +795,7 @@
   }
 
   @media (max-width: 760px) {
-    .side-handle { display: none; }
+  .side-handle { display: none; }
     .sidebar-inner { width: 100%; }
     .app { grid-template-columns: 1fr; }
     .sidebar {
@@ -834,6 +807,7 @@
       transition: transform 0.2s ease;
     }
     .app.drawer-open .sidebar { transform: translateX(0); }
+    .sidebar-mobile-head { display: flex; justify-content: flex-end; margin-bottom: 10px; }
     .close-drawer { display: inline-block; }
     .topbar { display: flex; }
     .stage { padding: 26px 18px 70px; }
@@ -884,7 +858,15 @@
 .lesson-category p { color: var(--ink-soft); margin: 0 0 12px; line-height: 1.6; }
 .lesson-category span { color: var(--ink-faint); font-size: 12px; }
 
-/* ---------- Biblical Lessons ---------- */
+/* ---------- Discipleship Lessons ---------- */
+.app.section-lessons { grid-template-columns: 280px minmax(0, 1fr); }
+.app.section-lessons .sidebar { display: flex; }
+.lesson-reader { max-width: 790px; margin: 0 auto; }
+@media (min-width: 761px) {
+  .app.section-lessons.side-hidden { grid-template-columns: 0 minmax(0, 1fr); }
+  .app.section-lessons.side-hidden .content-page-inner { max-width: 1320px; }
+  .app.section-lessons.side-hidden .lesson-reader { max-width: 1120px; }
+}
 .lesson-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .lesson-category-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 9px; width: 100%;
@@ -906,17 +888,15 @@
 .lesson-list-item strong { display: block; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
 .lesson-list-item small { display: block; margin-top: 4px; color: var(--ink-faint); font-size: 12px; }
 .lesson-empty { padding: 22px; color: var(--ink-faint); border: 1px dashed var(--rule); border-radius: 7px; }
-.lesson-reader { max-width: 760px; }
-.lesson-reader-meta { color: var(--amber-deep); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.lesson-reader h1 { margin: 10px 0 22px; }
-.lesson-reader-body { padding: 24px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-raised); }
-.lesson-reader-body p { margin: 0 0 18px; line-height: 1.85; color: var(--ink); white-space: pre-line; }
+.lesson-reader { max-width: 790px; margin: 0 auto; }
+.lesson-reader-meta { margin: 0; color: var(--amber-deep); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.lesson-reader h1 { margin: 10px 0 24px; font-size: clamp(28px, 3.2vw, 34px); line-height: 1.25; }
+.lesson-reader-body { padding: clamp(22px, 4vw, 36px); border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-raised); box-shadow: 0 8px 24px var(--shadow); }
+.lesson-reader-body p { margin: 0 0 19px; font-size: 16px; line-height: 1.9; color: var(--ink); white-space: pre-line; }
 .lesson-reader-body p:last-child { margin-bottom: 0; }
 .lesson-reader-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .lesson-nav-btn:disabled { opacity: .4; cursor: not-allowed; }
 .lesson-note { margin-top: 18px; color: var(--ink-faint); font-size: 12px; line-height: 1.6; }
-.lesson-editor-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 36px; margin-bottom: 18px; }
-.lesson-editor-identity { margin-right: auto; color: var(--ink-faint); font-size: 12px; }
 .lesson-action-btn { padding: 9px 13px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper-raised); color: var(--ink); font: inherit; font-weight: 600; }
 .lesson-action-btn.primary { border-color: var(--amber-deep); background: var(--amber-deep); color: #fff; }
 .lesson-action-btn.danger { border-color: #a33b32; color: #a33b32; }
@@ -927,24 +907,23 @@
 .lesson-body-input { resize: vertical; line-height: 1.65; }
 .lesson-form-message { min-height: 1.4em; color: #a33b32; font-size: 13px; }
 .lesson-form-actions { justify-content: flex-end; margin-top: 20px; }
+.lesson-edit-form { max-width: 790px; margin: 0 auto; padding: 28px 32px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-raised); }
 @media (max-width: 760px) {
+  .app.section-lessons { grid-template-columns: minmax(0, 1fr); }
+  .app.section-lessons .main { min-width: 0; }
   .lesson-category-grid { grid-template-columns: 1fr; }
-  .lesson-toolbar { align-items: stretch; }
+  .lesson-toolbar { align-items: stretch; flex-wrap: wrap; }
   .lesson-back-btn { white-space: nowrap; }
+  .lesson-search { flex-basis: 100%; }
   .lesson-reader-body { padding: 18px; }
 }
 
-.app.section-home, .app.section-lessons, .app.section-soul-winning { grid-template-columns: 0 1fr; }
-.app.section-home .sidebar, .app.section-lessons .sidebar, .app.section-soul-winning .sidebar { visibility: hidden; }
-.app.section-home .side-handle, .app.section-lessons .side-handle, .app.section-soul-winning .side-handle { display: none; }
 .app.section-home #stage, .app.section-lessons #stage, .app.section-soul-winning #stage { display: none; }
 @media (min-width: 761px) {
   .topbar { display: flex; }
-  .menu-btn { display: none; }
 }
 @media (max-width: 760px) {
   .topbar { gap: 5px; align-items: center; }
-  .menu-btn { flex: 0 0 auto; min-height: 32px; padding: 5px 8px; font-size: 12px; line-height: 1.2; }
   .section-nav { flex: 1 1 auto; min-width: 0; gap: 2px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .section-nav::-webkit-scrollbar { display: none; }
   .section-nav-btn { flex: 0 0 auto; padding: 6px 5px; font-size: 10px; white-space: nowrap; }
@@ -953,8 +932,8 @@
   .home-cards { grid-template-columns: 1fr; }
   .home-card { min-height: 160px; }
   .content-page-inner { padding: 32px 18px 60px; }
-  .app.section-home, .app.section-lessons, .app.section-soul-winning { grid-template-columns: 1fr; }
-  .app.section-home .sidebar, .app.section-lessons .sidebar, .app.section-soul-winning .sidebar { display: none; }
+  .lesson-edit-form { padding: 20px 16px; }
+  .lesson-reader-body { padding: 20px 18px; }
 }
 
 
@@ -986,7 +965,21 @@
 .soul-sample-conversation { margin-top: 24px; padding: 20px; border: 1px solid var(--rule); border-radius: 7px; background: var(--paper-raised); }
 .soul-sample-conversation p { margin: 10px 0; line-height: 1.8; font-style: italic; }
 .soul-reference-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.soul-reference-list span { padding: 8px 11px; border-radius: 5px; background: var(--amber-wash); color: var(--amber-deep); font-size: 13px; font-weight: 650; }
+.soul-reference-btn { padding: 8px 11px; border: 1px solid var(--rule); border-radius: 5px; background: var(--amber-wash); color: var(--amber-deep); font-size: 13px; font-weight: 650; }
+.soul-reference-btn:hover { border-color: var(--amber-deep); }
+.soul-reference-btn:focus-visible { outline: 2px solid var(--amber-deep); outline-offset: 2px; }
+.soul-verse-modal { max-width: 620px; }
+.soul-verse-modal .modal-head { align-items: center; }
+.soul-verse-version { display: block; margin-top: 4px; color: var(--ink-faint); font-size: 12px; line-height: 1.5; }
+.soul-verse-modal .modal-body { gap: 14px; }
+.soul-verse-entry { padding-bottom: 13px; border-bottom: 1px solid var(--rule); }
+.soul-verse-entry:last-child { padding-bottom: 0; border-bottom: 0; }
+.soul-verse-entry strong { color: var(--amber-deep); font-size: 13px; }
+.soul-verse-editor { display: block; width: 100%; min-height: 74px; margin-top: 7px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; line-height: 1.7; resize: vertical; }
+.soul-verse-modal-actions { display: flex; align-items: center; gap: 12px; padding: 0 18px 16px; }
+.soul-verse-modal-actions [role="status"] { color: var(--ink-faint); font-size: 12px; }
+.soul-verse-credit { padding: 0 18px 16px; color: var(--ink-faint); font-size: 11px; line-height: 1.5; }
+.soul-verse-credit a { color: var(--amber-deep); }
 .soul-guide-last { padding-bottom: 10px; }
 .app-update-notice { position: fixed; z-index: 30; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-raised); color: var(--ink); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; }
 .app-update-notice[hidden] { display: none; }

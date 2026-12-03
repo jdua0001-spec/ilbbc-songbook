@@ -1,4 +1,4 @@
-ILBBC HYMNS & BIBLICAL LESSONS APP
+ILBBC HYMNS & DISCIPLESHIP LESSONS APP
 
 FILES
 - index.html: Main app. Keeps the existing hymn/songbook features and Supabase authentication.
@@ -6,13 +6,14 @@ FILES
 - learning_resources_setup.sql: Creates the shared Biblical Lessons table, editor-only write policies, and seeds the built-in Cebuano lessons.
 
 WHAT CHANGED
-- Header: “Imelda Labason Bible Baptist Church | Hymns & Biblical Lessons”.
+- Header: “Imelda Labason Bible Baptist Church | Hymns & Discipleship Lessons”.
 - Removed the extra book graphic and church-name label above the hymn list.
-- Added sidebar navigation for Hymns, Biblical Lessons, and Guide to Soul Winning.
+- Added sidebar navigation for Hymns, Discipleship Lessons, and Guide to Soul Winning.
 - Hamburger button controls the sidebar on desktop and the slide-out drawer on mobile.
 - Desktop side-handle toggle remains available; mobile drawer closes when a section is selected, the scrim is tapped, or Escape is pressed.
-- Biblical Lessons includes Fundamental Bible Doctrines, Sunday School Lessons, and a Cebuano Discipleship Lessons pathway, plus editor sign-in, add/edit forms, and confirmed deletion. Lesson changes are shared through Supabase.
-- Guide to Soul Winning presents an original Cebuano four-part approach using the Romans Road: start a respectful conversation, explain the Gospel, invite a voluntary response, and follow up.
+- Every section uses the same collapsible sidebar. Home shows quick links, Hymns and Discipleship Lessons show their libraries, and Soul Winning Guide lists its four section links.
+- Discipleship Lessons reuses the Hymns sidebar, search, editor sign-in, and collapse toggle. Editors can add, edit, and delete searchable Cebuano lessons; lesson changes are shared through Supabase.
+- Guide to Soul Winning presents an original Cebuano four-part approach using the Romans Road: start a respectful conversation, explain the Gospel, invite a voluntary response, and follow up. Clicking a scripture reference opens an editable temporary Cebuano paraphrase. Edits are saved in the current browser using local storage, so they can be replaced with the church's chosen Bible wording.
 - Existing hymn search, lyrics/chords, transpose, editor sign-in, song lists, and offline song cache are retained.
 - The app shell checks for fresh HTML, CSS, and JavaScript when online, falls back to cached files offline, and prompts when a service-worker update is ready.
 

@@ -26,15 +26,14 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-inner">
     <div class="sidebar-head">
-      <div class="wordmark">
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#93590E"/><g transform="translate(256 205.6) scale(1.12) translate(-256 -256)"><path d="M256 228 C220 206 150 200 70 220 L70 396 C150 376 220 384 256 414 C292 384 362 376 442 396 L442 220 C362 200 292 206 256 228 Z" fill="#F0BE74"/><path d="M253 216 C220 194 152 188 84 206 L84 376 C152 360 220 368 253 396 Z" fill="#F4EFE3"/><path d="M259 216 C292 194 360 188 428 206 L428 376 C360 360 292 368 259 396 Z" fill="#F4EFE3"/><path d="M104 252 C150 239 205 243 238 261" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M274 261 C307 243 362 239 408 252" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M104 265 C150 252 205 256 238 274" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M274 274 C307 256 362 252 408 265" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M104 278 C150 265 205 269 238 287" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M274 287 C307 269 362 265 408 278" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M104 291 C150 278 205 282 238 300" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M274 300 C307 282 362 278 408 291" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M104 304 C150 291 205 295 238 313" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M274 313 C307 295 362 291 408 304" stroke="#93590E" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><ellipse cx="128" cy="290" rx="9.3" ry="6.8" transform="rotate(-24 128 290)" fill="#6E4109"/><rect x="133.5" y="241.6" width="3.2" height="48.4" fill="#6E4109"/><ellipse cx="167" cy="277" rx="9.3" ry="6.8" transform="rotate(-24 167 277)" fill="#6E4109"/><rect x="172.5" y="228.6" width="3.2" height="48.4" fill="#6E4109"/><ellipse cx="206" cy="268" rx="9.3" ry="6.8" transform="rotate(-24 206 268)" fill="#6E4109"/><rect x="211.5" y="219.6" width="3.2" height="48.4" fill="#6E4109"/><ellipse cx="300" cy="268" rx="9.3" ry="6.8" transform="rotate(-24 300 268)" fill="#6E4109"/><rect x="305.5" y="219.6" width="3.2" height="48.4" fill="#6E4109"/><ellipse cx="342" cy="279" rx="9.3" ry="6.8" transform="rotate(-24 342 279)" fill="#6E4109"/><rect x="347.5" y="230.6" width="3.2" height="48.4" fill="#6E4109"/><ellipse cx="382" cy="290" rx="9.3" ry="6.8" transform="rotate(-24 382 290)" fill="#6E4109"/><rect x="387.5" y="241.6" width="3.2" height="48.4" fill="#6E4109"/><rect x="110" y="334" width="120" height="6" rx="3" fill="#93590E" opacity="0.45"/><rect x="282" y="334" width="120" height="6" rx="3" fill="#93590E" opacity="0.45"/><rect x="110" y="351" width="84" height="6" rx="3" fill="#93590E" opacity="0.45"/><rect x="282" y="351" width="96" height="6" rx="3" fill="#93590E" opacity="0.45"/></g></svg></span>
-        <span class="name">Imelda Labason Bible Baptist Church Hymns</span>
-        <button class="close-drawer" id="closeDrawer" aria-label="Close hymn list">&times;</button>
+      <div class="sidebar-mobile-head">
+        <button class="close-drawer" id="closeDrawer" aria-label="Close sidebar">&times;</button>
       </div>
       <div class="seg sidebar-tabs" id="sidebarTabs">
         <button id="tabSongs" class="active">Hymns</button>
         <button id="tabLists">My lists</button>
       </div>
+      <div class="sidebar-context-title" id="sidebarContextTitle" hidden></div>
       <div class="search-row" id="searchRow">
         <input type="text" id="searchInput" placeholder="Search hymns or writers" autocomplete="off">
       </div>
@@ -59,10 +58,10 @@
   <main class="main" id="main">
     <div class="topbar">
       <nav class="section-nav" aria-label="Main navigation">
-        <button type="button" class="section-nav-btn active" data-page="home" aria-current="page">Home</button>
-        <button type="button" class="section-nav-btn" data-page="hymns">Hymns</button>
-        <button type="button" class="section-nav-btn" data-page="lessons">Biblical Lessons</button>
-        <button type="button" class="section-nav-btn" data-page="soul-winning">Soul Winning Guide</button>
+        <button type="button" class="section-nav-btn active" data-page="home" aria-current="page" aria-controls="sidebar" aria-expanded="false">Home</button>
+        <button type="button" class="section-nav-btn" data-page="hymns" aria-controls="sidebar" aria-expanded="false">Hymns</button>
+        <button type="button" class="section-nav-btn" data-page="lessons" aria-controls="sidebar" aria-expanded="false">Discipleship Lessons</button>
+        <button type="button" class="section-nav-btn" data-page="soul-winning" aria-controls="sidebar" aria-expanded="false">Soul Winning Guide</button>
       </nav>
     </div>
 
@@ -76,7 +75,7 @@
         <h2>Explore</h2>
         <div class="home-cards">
           <button type="button" class="home-card" data-page="hymns"><span class="home-card-icon" aria-hidden="true">♫</span><strong>Hymns</strong><span>Browse hymns, lyrics, and chords.</span><span class="home-card-link">Open Hymns →</span></button>
-          <button type="button" class="home-card" data-page="lessons"><span class="home-card-icon" aria-hidden="true">✦</span><strong>Biblical Lessons</strong><span>Study Bible doctrines and Sunday School lessons.</span><span class="home-card-link">Open Lessons →</span></button>
+          <button type="button" class="home-card" data-page="lessons"><span class="home-card-icon" aria-hidden="true">✦</span><strong>Discipleship Lessons</strong><span>Grow and serve as a disciple of Jesus Christ.</span><span class="home-card-link">Open Lessons →</span></button>
           <button type="button" class="home-card" data-page="soul-winning"><span class="home-card-icon" aria-hidden="true">✝</span><strong>Soul Winning Guide</strong><span>Pagkat-on sa pagpaambit sa maayong balita uban ang gugma ug pagtahod.</span><span class="home-card-link">Ablihi ang giya →</span></button>
         </div>
       </div>
@@ -85,8 +84,8 @@
     <section class="section-page content-page" id="lessonsPage" hidden>
       <div class="content-page-inner" id="lessonContent">
         <p class="page-eyebrow">PAGTUON SA PULONG SA DIOS</p>
-        <h1>Biblical Lessons</h1>
-        <p class="page-intro">Mga leksyon sa Cebuano alang sa pagtuon ug pagtudlo sa Pulong sa Dios.</p>
+        <h1>Discipleship Lessons</h1>
+        <p class="page-intro">Mga leksyon sa Cebuano alang sa pagtubo ug pag-alagad isip tinun-an ni Jesu-Cristo.</p>
         <p class="lesson-loading-note">Nag-andam sa mga leksyon...</p>
       </div>
     </section>
@@ -165,7 +164,17 @@
         <section class="soul-guide-section soul-guide-last">
           <p class="page-eyebrow">ROMA ROAD · BASAHA ANG KONTEKSTO</p>
           <h2>Mga bersikulo nga gamiton</h2>
-          <div class="soul-reference-list"><span>Roma 3:10, 23</span><span>Roma 6:23</span><span>Roma 5:8</span><span>Roma 4:25</span><span>Roma 10:9–10</span><span>Roma 10:13</span><span>Efeso 2:8–9</span><span>Juan 5:24</span><span>1 Juan 5:11–13</span></div>
+          <div class="soul-reference-list">
+            <button type="button" class="soul-reference-btn" data-scripture="rom-3">Roma 3:10, 23</button>
+            <button type="button" class="soul-reference-btn" data-scripture="rom-6">Roma 6:23</button>
+            <button type="button" class="soul-reference-btn" data-scripture="rom-5">Roma 5:8</button>
+            <button type="button" class="soul-reference-btn" data-scripture="rom-4">Roma 4:25</button>
+            <button type="button" class="soul-reference-btn" data-scripture="rom-10-9">Roma 10:9–10</button>
+            <button type="button" class="soul-reference-btn" data-scripture="rom-10-13">Roma 10:13</button>
+            <button type="button" class="soul-reference-btn" data-scripture="eph-2">Efeso 2:8–9</button>
+            <button type="button" class="soul-reference-btn" data-scripture="john-5">Juan 5:24</button>
+            <button type="button" class="soul-reference-btn" data-scripture="1john-5">1 Juan 5:11–13</button>
+          </div>
           <p class="lesson-note">Basaha ang tibuok konteksto sa matag bersikulo ug gamita ang Bibliya isip awtoridad. Kini nga giya tabang lamang; ipa-review kini sa pastor o sa gitugotan nga magtutudlo sa iglesia.</p>
         </section>
       </div>
@@ -236,6 +245,18 @@
       <button class="modal-close" id="chordModalClose" aria-label="Close chord diagram">&times;</button>
     </div>
     <div class="modal-body" id="chordModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="soulVerseModalScrim">
+  <div class="modal-card soul-verse-modal" role="dialog" aria-modal="true" aria-labelledby="soulVerseModalTitle">
+    <div class="modal-head">
+      <div><h2 id="soulVerseModalTitle">Mga bersikulo</h2><small class="soul-verse-version">Temporaryo nga Cebuano nga pagpasabot · Mahimong usbon</small></div>
+      <button class="modal-close" id="soulVerseModalClose" aria-label="Close scripture">&times;</button>
+    </div>
+    <div class="modal-body" id="soulVerseModalBody"></div>
+    <div class="soul-verse-credit">Temporaryong pagpasabot kini, dili kinutlo gikan sa usa ka hubad sa Bibliya. Ilisi ang teksto sa imong bersiyon ug i-save.</div>
+    <div class="soul-verse-modal-actions"><button type="button" class="btn-primary" id="soulVerseSave">I-save ang mga kausaban</button><span id="soulVerseSaveStatus" role="status" aria-live="polite"></span></div>
   </div>
 </div>
 

@@ -1031,7 +1031,7 @@
     "category": "Discipleship Lessons"
   }
 ];
-  var lessonPageState = { view: "home", category: "", lessonId: "", query: "" };
+  var lessonPageState = { view: "reader", category: "Discipleship Lessons", lessonId: "discipleship-assurance", query: "" };
   var lessonsPageEl = document.getElementById("lessonsPage");
   var lessonContentEl = document.getElementById("lessonContent");
   var LESSONS_CACHE_KEY = "songbook:lessons";
@@ -1067,72 +1067,55 @@
       .then(function (res) {
         if (res.error) throw res.error;
         if (Array.isArray(res.data) && res.data.length) {
-          BIBLICAL_LESSONS = res.data.map(normalizeLesson);
+          var serverLessons = res.data.map(normalizeLesson);
+          BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === "Discipleship Lessons"; }).forEach(function (fallback) {
+            if (!serverLessons.some(function (item) { return item.id === fallback.id; })) serverLessons.push(fallback);
+          });
+          BIBLICAL_LESSONS = serverLessons;
           cacheLessons();
           renderBiblicalLessons();
         }
       }).catch(function () {});
   }
 
-  function renderLessonEditorBar() {
-    var bar = el("div", "lesson-editor-bar");
-    if (state.session && state.session.user && state.session.user.email) {
-      bar.appendChild(el("span", "lesson-editor-identity", (canEdit() ? "Editor: " : "Signed in: ") + state.session.user.email));
-      var signOut = el("button", "text-btn", "Sign out");
-      signOut.type = "button";
-      signOut.addEventListener("click", signOutEditor);
-      bar.appendChild(signOut);
-    } else {
-      bar.appendChild(el("span", "lesson-editor-identity", "Lessons are viewable by everyone"));
-      var signIn = el("button", "text-btn", "Editor sign in");
-      signIn.type = "button";
-      signIn.addEventListener("click", openAuthModal);
-      bar.appendChild(signIn);
-    }
-    if (canEdit() && lessonPageState.view !== "form") {
-      var add = el("button", "lesson-action-btn primary", "+ Add lesson");
-      add.type = "button";
-      add.setAttribute("data-lesson-edit", "new");
-      bar.appendChild(add);
-    }
-    return bar;
-  }
-
   function lessonsInCategory(category) {
     return BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === category; });
   }
 
-  function renderLessonHome() {
-    lessonContentEl.innerHTML = "";
-    lessonContentEl.appendChild(renderLessonEditorBar());
-    lessonContentEl.appendChild(el("p", "page-eyebrow", "PAGTUON SA PULONG SA DIOS"));
-    lessonContentEl.appendChild(el("h1", null, "Biblical Lessons"));
-    lessonContentEl.appendChild(el("p", "page-intro", "Mga leksyon sa Cebuano alang sa pagtuon ug pagtudlo sa Pulong sa Dios."));
-    var grid = el("div", "lesson-category-grid");
-    [
-      {name:"Fundamental Bible Doctrines", desc:"Mga sukaranang pagtulon-an sa Bibliya nga makatabang sa pagpalig-on sa atong pagtuo."},
-      {name:"Sunday School Lessons", desc:"Mga leksyon gikan sa mga sugilanon ug pagtulon-an sa Bibliya alang sa Sunday School."},
-      {name:"Discipleship Lessons", desc:"Mga leksyon sa Cebuano alang sa pagtubo ug pag-alagad isip tinun-an ni Jesu-Cristo."}
-    ].forEach(function (category) {
-      var count = lessonsInCategory(category.name).length;
-      var card = el("button", "lesson-category-card");
-      card.type = "button";
-      card.setAttribute("data-lesson-category", category.name);
-      card.appendChild(el("h2", null, category.name));
-      card.appendChild(el("p", null, category.desc));
-      card.appendChild(el("span", "lesson-category-count", count + " ka leksyon  ·  Tan-awa ang mga leksyon →"));
-      grid.appendChild(card);
+  function renderLessonSidebar() {
+    syncSidebarChrome();
+    songListEl.innerHTML = "";
+    var q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+    var items = lessonsInCategory("Discipleship Lessons").filter(function (lesson) {
+      return !q || lesson.title.toLowerCase().indexOf(q) !== -1 || lesson.body.toLowerCase().indexOf(q) !== -1;
     });
-    lessonContentEl.appendChild(grid);
-    lessonContentEl.appendChild(el("p", "lesson-note", "Ang mga leksyon mao ang sinugdanang materyal sa pagtuon. Mahimong dugangan ug susihon sa mga magtutudlo sa iglesia."));
+    items.forEach(function (lesson, index) {
+      var button = el("button", "song-card" + (lesson.id === lessonPageState.lessonId ? " active" : ""));
+      button.type = "button";
+      button.setAttribute("data-open-lesson", lesson.id);
+      button.setAttribute("aria-current", lesson.id === lessonPageState.lessonId ? "page" : "false");
+      button.appendChild(el("div", "t", lesson.title));
+      button.addEventListener("click", function () {
+        lessonPageState.lessonId = lesson.id;
+        lessonPageState.view = "reader";
+        renderBiblicalLessons();
+        closeDrawer();
+      });
+      songListEl.appendChild(button);
+    });
+    if (!items.length) songListEl.appendChild(el("div", "empty-list", "No lessons match that search."));
+  }
+
+  function renderLessonHome() {
+    var first = lessonsInCategory("Discipleship Lessons")[0];
+    if (first) { lessonPageState.lessonId = first.id; lessonPageState.view = "reader"; renderLessonReader(); }
   }
 
   function renderLessonCategory() {
     lessonContentEl.innerHTML = "";
-    lessonContentEl.appendChild(renderLessonEditorBar());
     var category = lessonPageState.category;
-    var items = lessonsInCategory(category);
-    lessonContentEl.appendChild(el("p", "page-eyebrow", "BIBLICAL LESSONS"));
+    var items = lessonsInCategory("Discipleship Lessons");
+    lessonContentEl.appendChild(el("p", "page-eyebrow", "DISCIPLESHIP LESSONS"));
     var back = el("button", "lesson-back-btn", "← Balik sa mga kategoriya");
     back.type = "button";
     back.setAttribute("data-lesson-action", "home");
@@ -1172,17 +1155,25 @@
   }
 
   function renderLessonReader() {
-    var lesson = BIBLICAL_LESSONS.find(function (item) { return item.id === lessonPageState.lessonId; });
-    if (!lesson) { lessonPageState.view = "category"; renderLessonCategory(); return; }
+    var lesson = BIBLICAL_LESSONS.find(function (item) { return item.id === lessonPageState.lessonId && item.category === "Discipleship Lessons"; });
+    if (!lesson) {
+      lessonContentEl.innerHTML = "";
+      var empty = el("article", "lesson-reader lesson-empty-state");
+      empty.appendChild(el("p", "lesson-reader-meta", "DISCIPLESHIP LESSONS"));
+      empty.appendChild(el("h1", null, "Start with a lesson"));
+      empty.appendChild(el("p", "page-intro", canEdit() ? "Add a lesson to begin building your discipleship library." : "No lessons are available yet. Sign in as an editor to add one."));
+      if (canEdit()) {
+        var firstAdd = el("button", "lesson-action-btn primary", "+ Add lesson");
+        firstAdd.type = "button"; firstAdd.setAttribute("data-lesson-edit", "new");
+        empty.appendChild(firstAdd);
+      }
+      lessonContentEl.appendChild(empty);
+      return;
+    }
     var items = lessonsInCategory(lesson.category);
     var index = items.findIndex(function (item) { return item.id === lesson.id; });
     lessonContentEl.innerHTML = "";
-    lessonContentEl.appendChild(renderLessonEditorBar());
     var reader = el("article", "lesson-reader");
-    var back = el("button", "lesson-back-btn", "← Balik sa lista sa leksyon");
-    back.type = "button";
-    back.setAttribute("data-lesson-action", "category");
-    reader.appendChild(back);
     reader.appendChild(el("p", "lesson-reader-meta", lesson.category));
     reader.appendChild(el("h1", null, lesson.title));
     if (canEdit()) {
@@ -1214,8 +1205,9 @@
 
   function renderBiblicalLessons() {
     if (!lessonContentEl) return;
+    renderLessonSidebar();
     if (lessonPageState.view === "form") renderLessonForm();
-    else if (lessonPageState.view === "category") renderLessonCategory();
+    else if (lessonPageState.view === "category") { lessonPageState.view = "reader"; renderLessonReader(); }
     else if (lessonPageState.view === "reader") renderLessonReader();
     else renderLessonHome();
   }
@@ -1223,19 +1215,18 @@
   function renderLessonForm() {
     var existing = BIBLICAL_LESSONS.find(function (item) { return item.id === lessonPageState.editId; });
     lessonContentEl.innerHTML = "";
-    lessonContentEl.appendChild(renderLessonEditorBar());
     var form = el("form", "lesson-edit-form");
-    form.appendChild(el("p", "page-eyebrow", "LESSON EDITOR"));
+    form.appendChild(el("p", "page-eyebrow", "DISCIPLESHIP LESSONS · EDITOR"));
     form.appendChild(el("h1", null, existing ? "Edit lesson" : "Add lesson"));
     var titleLabel = el("label", "lesson-field", "Lesson title");
     var title = el("input", "lesson-title-input"); title.name = "title"; title.required = true; title.maxLength = 180; title.value = existing ? existing.title : "";
     titleLabel.appendChild(title); form.appendChild(titleLabel);
     var categoryLabel = el("label", "lesson-field", "Category");
     var category = el("select", "lesson-category-input"); category.name = "category";
-    ["Fundamental Bible Doctrines", "Sunday School Lessons", "Discipleship Lessons"].forEach(function (name) {
+    ["Discipleship Lessons"].forEach(function (name) {
       var option = el("option", null, name); option.value = name; category.appendChild(option);
     });
-    category.value = existing ? existing.category : (lessonPageState.category || "Fundamental Bible Doctrines");
+    category.value = existing ? existing.category : "Discipleship Lessons";
     categoryLabel.appendChild(category); form.appendChild(categoryLabel);
     var bodyLabel = el("label", "lesson-field", "Lesson content");
     var body = el("textarea", "lesson-body-input"); body.name = "body"; body.required = true; body.rows = 14; body.value = existing ? existing.body : "";
@@ -1283,7 +1274,9 @@
       db.from("biblical_lessons").delete().eq("id", deleteId).then(function (res) {
         if (res.error) throw res.error;
         BIBLICAL_LESSONS = BIBLICAL_LESSONS.filter(function (item) { return item.id !== deleteId; });
-        cacheLessons(); lessonPageState.view = "category"; renderBiblicalLessons();
+        cacheLessons(); lessonPageState.view = "reader";
+        lessonPageState.lessonId = lessonsInCategory("Discipleship Lessons")[0] ? lessonsInCategory("Discipleship Lessons")[0].id : "";
+        renderBiblicalLessons();
       }).catch(function () { window.alert("Could not delete the lesson. Check your connection and editor permissions."); });
       return;
     }
@@ -1316,17 +1309,6 @@
       renderBiblicalLessons();
     }
   });
-  lessonsPageEl.addEventListener("input", function (event) {
-    if (event.target.classList.contains("lesson-search")) {
-      lessonPageState.query = event.target.value;
-      var start = event.target.selectionStart;
-      renderLessonCategory();
-      var nextSearch = lessonContentEl.querySelector(".lesson-search");
-      if (nextSearch) { nextSearch.focus(); nextSearch.setSelectionRange(start, start); }
-    }
-  });
-
-
   function renderSongsTab() {
     var query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
     songListEl.innerHTML = "";
@@ -1832,17 +1814,69 @@
   }
 
   function syncSidebarChrome() {
-    var inLists = state.sidebarTab === "lists";
+    var page = document.getElementById("app").getAttribute("data-current-page") || "home";
+    var isHymns = page === "hymns";
+    var isLessons = page === "lessons";
+    var isLibrary = isHymns || isLessons;
+    var inLists = isHymns && state.sidebarTab === "lists";
+    document.getElementById("sidebarTabs").style.display = isLibrary ? "" : "none";
+    document.getElementById("tabLists").style.display = isHymns ? "" : "none";
+    document.getElementById("tabSongs").textContent = isLessons ? "Lessons" : "Hymns";
     document.getElementById("tabSongs").className = inLists ? "" : "active";
     document.getElementById("tabLists").className = inLists ? "active" : "";
-    document.getElementById("searchRow").style.display = inLists ? "none" : "";
-    document.getElementById("newSongBtn").style.display = (inLists || !canEdit()) ? "none" : "";
-    document.getElementById("newListBtn").style.display = (inLists && !state.activeListId) ? "" : "none";
+    document.getElementById("searchRow").style.display = isLibrary && !inLists ? "" : "none";
+    document.getElementById("searchInput").placeholder = isLessons ? "Search lesson titles" : "Search hymns or writers";
+    document.getElementById("newSongBtn").textContent = isLessons ? "+ New lesson" : "+ New hymn";
+    document.getElementById("newSongBtn").style.display = isLibrary && !inLists && canEdit() ? "" : "none";
+    document.getElementById("newListBtn").style.display = (isHymns && inLists && !state.activeListId) ? "" : "none";
+    var contextTitle = document.getElementById("sidebarContextTitle");
+    contextTitle.hidden = isLibrary;
+    contextTitle.textContent = page === "soul-winning" ? "Mga bahin sa giya" : "Explore";
   }
 
   function renderSongList() {
     syncSidebarChrome();
-    if (state.sidebarTab === "lists") renderListsTab(); else renderSongsTab();
+    var page = document.getElementById("app").getAttribute("data-current-page") || "home";
+    if (page === "lessons") renderLessonSidebar();
+    else if (page === "home") renderHomeSidebar();
+    else if (page === "soul-winning") renderSoulWinningSidebar();
+    else if (state.sidebarTab === "lists") renderListsTab(); else renderSongsTab();
+  }
+
+  function renderHomeSidebar() {
+    songListEl.innerHTML = "";
+    [
+      { page: "home", title: "Home" },
+      { page: "hymns", title: "Hymns" },
+      { page: "lessons", title: "Discipleship Lessons" },
+      { page: "soul-winning", title: "Soul Winning Guide" }
+    ].forEach(function (item) {
+      var button = el("button", "song-card" + (item.page === "home" ? " active" : ""));
+      button.type = "button";
+      button.appendChild(el("div", "t", item.title));
+      button.addEventListener("click", function () { showSection(item.page); });
+      songListEl.appendChild(button);
+    });
+  }
+
+  function renderSoulWinningSidebar() {
+    songListEl.innerHTML = "";
+    [
+      { id: "soul-preparation", title: "Pagsugod" },
+      { id: "soul-gospel", title: "Dalan sa Roma" },
+      { id: "soul-response", title: "Pagtubag" },
+      { id: "soul-followup", title: "Pag atiman" }
+    ].forEach(function (item) {
+      var button = el("button", "song-card sidebar-section-link");
+      button.type = "button";
+      button.appendChild(el("div", "t", item.title));
+      button.addEventListener("click", function () {
+        var section = document.getElementById(item.id);
+        if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+        closeDrawer();
+      });
+      songListEl.appendChild(button);
+    });
   }
 
   function renderListsTab() {
@@ -2399,13 +2433,20 @@
   // 12. DESKTOP SIDEBAR CONTROLS
 
   function applySidebar() {
-    document.getElementById("app").classList.toggle("side-hidden", state.sideHidden);
+    var app = document.getElementById("app");
+    var page = app.getAttribute("data-current-page") || "home";
+    app.classList.toggle("side-hidden", state.sideHidden);
     var h = document.getElementById("sideHandle");
-    h.setAttribute("aria-expanded", state.sideHidden ? "false" : "true");
-    var label = state.sideHidden ? "Show the hymn list" : "Hide the hymn list";
+    var hidden = state.sideHidden;
+    h.setAttribute("aria-controls", "sidebar");
+    h.setAttribute("aria-expanded", hidden ? "false" : "true");
+    var sectionLabel = page === "lessons" ? "lesson titles"
+      : page === "soul-winning" ? "Soul Winning sections"
+        : page === "home" ? "Home links" : "hymn list";
+    var label = (hidden ? "Show the " : "Hide the ") + sectionLabel;
     h.setAttribute("aria-label", label);
     h.title = label + " (press [ )";
-    document.getElementById("sideHandleIcon").innerHTML = state.sideHidden ? "&#8250;" : "&#8249;";
+    document.getElementById("sideHandleIcon").innerHTML = hidden ? "&#8250;" : "&#8249;";
   }
 
   function toggleSidebar() {
@@ -2429,7 +2470,17 @@
   // 13. MOBILE NAVIGATION DRAWER
 
   var appEl = document.getElementById("app");
-  function closeDrawer() { appEl.classList.remove("drawer-open"); }
+  function syncSectionNavAria() {
+    var open = appEl.classList.contains("drawer-open");
+    document.querySelectorAll(".section-nav-btn").forEach(function (button) {
+      var expanded = open && button.getAttribute("data-page") === appEl.getAttribute("data-current-page");
+      button.setAttribute("aria-expanded", expanded ? "true" : "false");
+    });
+  }
+  function closeDrawer() {
+    appEl.classList.remove("drawer-open");
+    syncSectionNavAria();
+  }
   document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
   document.getElementById("scrim").addEventListener("click", closeDrawer);
 
@@ -2440,7 +2491,95 @@
     lessons: document.getElementById("lessonsPage"),
     "soul-winning": document.getElementById("soulWinningPage")
   };
-  var sectionNavButtons = document.querySelectorAll("[data-page]");
+  var sectionNavButtons = document.querySelectorAll(".section-nav-btn");
+  var homePageLinks = document.querySelectorAll(".home-card[data-page]");
+  var soulVerseScrim = document.getElementById("soulVerseModalScrim");
+  var soulVerseTitle = document.getElementById("soulVerseModalTitle");
+  var soulVerseBody = document.getElementById("soulVerseModalBody");
+  var soulVerseSave = document.getElementById("soulVerseSave");
+  var soulVerseSaveStatus = document.getElementById("soulVerseSaveStatus");
+  var lastSoulVerseTrigger = null;
+  var SOUL_VERSE_EDITS_KEY = "songbook:soul-verse-edits";
+  var SOUL_VERSES = {
+    "rom-3": [
+      { reference: "Roma 3:10", text: "Walay tawo nga hingpit nga matarong sa atubangan sa Dios." },
+      { reference: "Roma 3:23", text: "Ang tanan nakasala ug napakyas sa pagkab-ot sa himaya sa Dios." }
+    ],
+    "rom-6": [{ reference: "Roma 6:23", text: "Ang sangpotanan sa sala mao ang kamatayon, apan ang gasa sa Dios mao ang kinabuhing walay kataposan pinaagi kang Cristo Jesus." }],
+    "rom-5": [{ reference: "Roma 5:8", text: "Gipakita sa Dios ang iyang gugma kanato: bisan mga makasasala pa kita, namatay si Cristo alang kanato." }],
+    "rom-4": [{ reference: "Roma 4:25", text: "Gitugyan si Jesus aron mag-antos tungod sa atong mga sala, ug gibanhaw aron kita isipon nga matarong sa Dios." }],
+    "rom-10-9": [
+      { reference: "Roma 10:9", text: "Maluwas ka kon ipahayag nimo nga si Jesus mao ang Ginoo ug motuo ka nga gibanhaw siya sa Dios." },
+      { reference: "Roma 10:10", text: "Pinaagi sa pagtuo sa kasingkasing, isipon kita sa Dios nga matarong; pinaagi sa pagsugid, ipahayag nato ang atong pagtuo." }
+    ],
+    "rom-10-13": [{ reference: "Roma 10:13", text: "Ang matag usa nga motawag sa ngalan sa Ginoo maluwas." }],
+    "eph-2": [
+      { reference: "Efeso 2:8", text: "Naluwas kamo pinaagi sa grasya sa Dios ug sa inyong pagtuo; ang kaluwasan gasa sa Dios, dili gikan sa inyong kaugalingon." },
+      { reference: "Efeso 2:9", text: "Dili kini resulta sa inyong mga buhat, busa walay angay manghambog." }
+    ],
+    "john-5": [{ reference: "Juan 5:24", text: "Ang maminaw sa pulong ni Jesus ug motuo sa Amahan nga nagpadala kaniya adunay kinabuhing dayon; nakalabang na siya gikan sa kamatayon ngadto sa kinabuhi." }],
+    "1john-5": [
+      { reference: "1 Juan 5:11", text: "Mao kini ang pamatuod: gihatagan kita sa Dios ug kinabuhing dayon, ug anaa kini sa iyang Anak." },
+      { reference: "1 Juan 5:12", text: "Ang nakig-uban sa Anak adunay kinabuhi; ang wala makig-uban sa Anak sa Dios walay maong kinabuhi." },
+      { reference: "1 Juan 5:13", text: "Kini gisulat ngadto kaninyo nga motuo sa Anak sa Dios aron masayran ninyo nga anaa kaninyo ang kinabuhing dayon." }
+    ]
+  };
+
+  function getSoulVerseEdits() {
+    try { return JSON.parse(localStorage.getItem(SOUL_VERSE_EDITS_KEY) || "{}"); }
+    catch (err) { return {}; }
+  }
+
+  function closeSoulVerseModal() {
+    soulVerseScrim.classList.remove("open");
+    if (lastSoulVerseTrigger) lastSoulVerseTrigger.focus();
+  }
+
+  document.getElementById("soulWinningPage").addEventListener("click", function (event) {
+    var reference = event.target.closest("[data-scripture]");
+    if (!reference) return;
+    var verses = SOUL_VERSES[reference.getAttribute("data-scripture")];
+    if (!verses) return;
+    lastSoulVerseTrigger = reference;
+    soulVerseTitle.textContent = reference.textContent.trim();
+    soulVerseBody.innerHTML = "";
+    var savedVerseEdits = getSoulVerseEdits();
+    verses.forEach(function (verse) {
+      var block = el("div", "soul-verse-entry");
+      block.appendChild(el("strong", null, verse.reference));
+      var editor = el("textarea", "soul-verse-editor");
+      editor.setAttribute("aria-label", "Temporary Cebuano wording for " + verse.reference);
+      editor.setAttribute("data-verse-reference", verse.reference);
+      editor.rows = 3;
+      editor.value = Object.prototype.hasOwnProperty.call(savedVerseEdits, verse.reference) ? savedVerseEdits[verse.reference] : verse.text;
+      block.appendChild(editor);
+      soulVerseBody.appendChild(block);
+    });
+    soulVerseSaveStatus.textContent = "";
+    soulVerseScrim.classList.add("open");
+    document.getElementById("soulVerseModalClose").focus();
+  });
+
+  soulVerseSave.addEventListener("click", function () {
+    var edits = getSoulVerseEdits();
+    soulVerseBody.querySelectorAll("[data-verse-reference]").forEach(function (editor) {
+      edits[editor.getAttribute("data-verse-reference")] = editor.value.trim();
+    });
+    try {
+      localStorage.setItem(SOUL_VERSE_EDITS_KEY, JSON.stringify(edits));
+      soulVerseSaveStatus.textContent = "Na-save dinhi niining browser.";
+    } catch (err) {
+      soulVerseSaveStatus.textContent = "Wala ma-save. Susiha ang browser storage settings.";
+    }
+  });
+
+  document.getElementById("soulVerseModalClose").addEventListener("click", closeSoulVerseModal);
+  soulVerseScrim.addEventListener("click", function (event) {
+    if (event.target === soulVerseScrim) closeSoulVerseModal();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && soulVerseScrim.classList.contains("open")) closeSoulVerseModal();
+  });
 
   function showSection(page) {
     if (!sectionPages[page]) return;
@@ -2448,6 +2587,7 @@
     app.setAttribute("data-current-page", page);
     app.classList.remove("section-home", "section-lessons", "section-soul-winning");
     if (page !== "hymns") app.classList.add("section-" + page);
+    applySidebar();
 
     Object.keys(sectionPages).forEach(function (key) {
       var view = sectionPages[key];
@@ -2465,24 +2605,42 @@
       else button.removeAttribute("aria-current");
     });
     closeDrawer();
-    if (page === "hymns" && window.matchMedia && window.matchMedia("(max-width: 760px)").matches) {
-      app.classList.add("drawer-open");
-    }
+    syncSectionNavAria();
     if (page === "hymns") renderAll();
     if (page === "lessons") renderBiblicalLessons();
+    if (page === "home" || page === "soul-winning") renderSongList();
   }
 
   sectionNavButtons.forEach(function (button) {
     button.addEventListener("click", function () {
-      showSection(button.getAttribute("data-page"));
+      var page = button.getAttribute("data-page");
+      var currentPage = appEl.getAttribute("data-current-page");
+      var isMobile = window.matchMedia("(max-width: 760px)").matches;
+      if (isMobile && page === currentPage) {
+        appEl.classList.toggle("drawer-open");
+        syncSectionNavAria();
+        return;
+      }
+      showSection(page);
+      if (isMobile) {
+        appEl.classList.add("drawer-open");
+        syncSectionNavAria();
+      }
     });
+  });
+  homePageLinks.forEach(function (button) {
+    button.addEventListener("click", function () { showSection(button.getAttribute("data-page")); });
   });
 
   // 14. PAGE EVENT WIRING AND THEME CONTROLS
 
   document.getElementById("searchInput").addEventListener("input", renderSongList);
   document.getElementById("newSongBtn").addEventListener("click", function () {
-    startNewSong();
+    if (document.getElementById("app").getAttribute("data-current-page") === "lessons") {
+      lessonPageState.editId = "";
+      lessonPageState.view = "form";
+      renderBiblicalLessons();
+    } else startNewSong();
     closeDrawer();
   });
 
