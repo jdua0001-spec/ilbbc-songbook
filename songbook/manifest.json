@@ -1,0 +1,19 @@
+{
+  "name": "Imelda Labason Bible Baptist Church Hymns",
+  "short_name": "ILBBC Hymns",
+  "description": "Hymns and church resources for Imelda Labason Bible Baptist Church.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4EFE3",
+  "theme_color": "#93590E",
+  "icons": [
+    {
+      "src": "assets/imelda-labason-bbc-logo.png",
+      "sizes": "1200x1200",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
