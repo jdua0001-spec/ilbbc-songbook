@@ -1,7 +1,7 @@
 
 // ILBBC Songbook — Offline Service Worker
 
-var CACHE_NAME = "ilbbc-shell-v29";
+var CACHE_NAME = "ilbbc-shell-v30";
 
 // Essential application files
 var APP_FILES = ["./", "./index.html", "./css/style.css", "./js/app.js"];

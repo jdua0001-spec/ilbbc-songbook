@@ -1872,8 +1872,22 @@
       button.appendChild(el("div", "t", item.title));
       button.addEventListener("click", function () {
         var section = document.getElementById(item.id);
-        if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
         closeDrawer();
+        if (!section) return;
+
+        // Scroll the app's main pane explicitly after the mobile drawer closes.
+        // scrollIntoView can target the wrong scroll container on some phones.
+        var main = document.getElementById("main");
+        var topbar = main.querySelector(".topbar");
+        var isMobile = window.matchMedia("(max-width: 760px)").matches;
+        var delay = isMobile ? 220 : 0;
+        window.setTimeout(function () {
+          var sectionTop = section.getBoundingClientRect().top - main.getBoundingClientRect().top;
+          var headerHeight = topbar ? topbar.getBoundingClientRect().height : 0;
+          var targetTop = Math.max(0, main.scrollTop + sectionTop - headerHeight - 12);
+          var behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          main.scrollTo({ top: targetTop, behavior: behavior });
+        }, delay);
       });
       songListEl.appendChild(button);
     });
