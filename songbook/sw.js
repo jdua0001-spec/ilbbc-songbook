@@ -1,10 +1,10 @@
 
 // ILBBC Songbook — Offline Service Worker
 
-var CACHE_NAME = "ilbbc-shell-v33";
+var CACHE_NAME = "ilbbc-shell-v34";
 
 // Essential application files
-var APP_FILES = ["./", "./index.html", "./css/style.css", "./js/app.js"];
+var APP_FILES = ["./", "./index.html", "./css/style.css", "./js/app.js", "./manifest.json", "./assets/imelda-labason-bbc-logo-icon-v2.png"];
 
 // Install and cache the application shell
 self.addEventListener("install", function (event) {
