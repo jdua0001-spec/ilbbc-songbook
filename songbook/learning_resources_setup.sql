@@ -18,6 +18,22 @@ create policy "Editors can manage biblical lessons" on public.biblical_lessons f
 grant select on public.biblical_lessons to anon, authenticated;
 grant insert, update, delete on public.biblical_lessons to authenticated;
 
+-- Cebuano verse wording for the Soul Winning Guide is readable by everyone,
+-- but only approved editors can change it. The app supplies temporary defaults.
+create table if not exists public.soul_verse_edits (
+  verse_reference text primary key,
+  text text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.soul_verse_edits enable row level security;
+drop policy if exists "Anyone can read soul verse edits" on public.soul_verse_edits;
+create policy "Anyone can read soul verse edits" on public.soul_verse_edits for select using (true);
+drop policy if exists "Editors can manage soul verse edits" on public.soul_verse_edits;
+create policy "Editors can manage soul verse edits" on public.soul_verse_edits for all using (public.is_editor()) with check (public.is_editor());
+grant select on public.soul_verse_edits to anon, authenticated;
+grant insert, update, delete on public.soul_verse_edits to authenticated;
+
 insert into public.biblical_lessons (id, title, body, category, sort_order) values
 ('doctrine-bible', 'Ang Awtoridad ug Inspirasyon sa Bibliya', 'Ang Bibliya mao ang Pulong sa Dios ug kasaligan nga sukdanan sa pagtuo ug pagkinabuhi.
 

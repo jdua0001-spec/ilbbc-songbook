@@ -968,17 +968,19 @@
 .soul-reference-btn { padding: 8px 11px; border: 1px solid var(--rule); border-radius: 5px; background: var(--amber-wash); color: var(--amber-deep); font-size: 13px; font-weight: 650; }
 .soul-reference-btn:hover { border-color: var(--amber-deep); }
 .soul-reference-btn:focus-visible { outline: 2px solid var(--amber-deep); outline-offset: 2px; }
-.soul-verse-modal { max-width: 620px; }
-.soul-verse-modal .modal-head { align-items: center; }
+.soul-verse-modal { max-width: 620px; display: flex; flex-direction: column; min-height: 0; }
+.soul-verse-modal .modal-head { align-items: center; flex: 0 0 auto; }
 .soul-verse-version { display: block; margin-top: 4px; color: var(--ink-faint); font-size: 12px; line-height: 1.5; }
-.soul-verse-modal .modal-body { gap: 14px; }
+.soul-verse-modal .modal-body { flex: 1 1 auto; min-height: 0; gap: 14px; overflow-y: auto; }
 .soul-verse-entry { padding-bottom: 13px; border-bottom: 1px solid var(--rule); }
 .soul-verse-entry:last-child { padding-bottom: 0; border-bottom: 0; }
 .soul-verse-entry strong { color: var(--amber-deep); font-size: 13px; }
-.soul-verse-editor { display: block; width: 100%; min-height: 74px; margin-top: 7px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; line-height: 1.7; resize: vertical; }
-.soul-verse-modal-actions { display: flex; align-items: center; gap: 12px; padding: 0 18px 16px; }
+.soul-verse-text { margin: 7px 0 0; color: var(--ink); line-height: 1.7; white-space: pre-line; }
+.soul-verse-editor { display: block; width: 100%; min-height: 180px; margin-top: 7px; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.7; resize: vertical; }
+.soul-verse-modal-actions { display: flex; align-items: center; gap: 12px; padding: 0 18px 16px; flex: 0 0 auto; }
+.soul-verse-modal-actions[hidden], #soulVerseSave[hidden] { display: none; }
 .soul-verse-modal-actions [role="status"] { color: var(--ink-faint); font-size: 12px; }
-.soul-verse-credit { padding: 0 18px 16px; color: var(--ink-faint); font-size: 11px; line-height: 1.5; }
+.soul-verse-credit { padding: 0 18px 16px; color: var(--ink-faint); font-size: 11px; line-height: 1.5; flex: 0 0 auto; }
 .soul-verse-credit a { color: var(--amber-deep); }
 .soul-guide-last { padding-bottom: 10px; }
 .app-update-notice { position: fixed; z-index: 30; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 28px); padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-raised); color: var(--ink); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; }

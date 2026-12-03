@@ -219,7 +219,7 @@
       <button class="modal-close" id="authModalClose" aria-label="Close">&times;</button>
     </div>
     <form class="modal-body" id="authForm">
-      <div class="diagram-note">Everyone can read, search, and present the hymns. Only approved editors can add, change, or delete them.</div>
+      <div class="diagram-note">Everyone can read the hymns, lessons, and Soul Winning Guide. Only approved editors can change shared content.</div>
       <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required></div>
       <div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required></div>
       <div class="auth-error" id="authError" role="alert"></div>
@@ -251,12 +251,12 @@
 <div class="modal-scrim" id="soulVerseModalScrim">
   <div class="modal-card soul-verse-modal" role="dialog" aria-modal="true" aria-labelledby="soulVerseModalTitle">
     <div class="modal-head">
-      <div><h2 id="soulVerseModalTitle">Mga bersikulo</h2><small class="soul-verse-version">Temporaryo nga Cebuano nga pagpasabot · Mahimong usbon</small></div>
+      <div><h2 id="soulVerseModalTitle">Mga bersikulo</h2><small class="soul-verse-version" id="soulVerseVersion">Temporaryo nga Cebuano nga pagpasabot</small></div>
       <button class="modal-close" id="soulVerseModalClose" aria-label="Close scripture">&times;</button>
     </div>
     <div class="modal-body" id="soulVerseModalBody"></div>
-    <div class="soul-verse-credit">Temporaryong pagpasabot kini, dili kinutlo gikan sa usa ka hubad sa Bibliya. Ilisi ang teksto sa imong bersiyon ug i-save.</div>
-    <div class="soul-verse-modal-actions"><button type="button" class="btn-primary" id="soulVerseSave">I-save ang mga kausaban</button><span id="soulVerseSaveStatus" role="status" aria-live="polite"></span></div>
+    <div class="soul-verse-credit" id="soulVerseCredit">Temporaryong pagpasabot kini, dili kinutlo gikan sa usa ka hubad sa Bibliya.</div>
+    <div class="soul-verse-modal-actions" id="soulVerseModalActions"><button type="button" class="btn-primary" id="soulVerseSave">I-save ang mga kausaban</button><span id="soulVerseSaveStatus" role="status" aria-live="polite"></span></div>
   </div>
 </div>
 

@@ -244,7 +244,8 @@
       lessonPageState.view = lessonPageState.editId ? "reader" : (lessonPageState.category ? "category" : "home");
     }
     renderAll();
-    if (typeof renderBiblicalLessons === "function") renderBiblicalLessons();
+    if (document.getElementById("app").getAttribute("data-current-page") === "lessons" && typeof renderBiblicalLessons === "function") renderBiblicalLessons();
+    if (typeof refreshSoulVerseEditorAccess === "function") refreshSoulVerseEditorAccess();
     if (isEditor && changed) flushPendingQueue();
   }
 
@@ -2544,6 +2545,71 @@
     catch (err) { return {}; }
   }
 
+  function loadSoulVerseEdits() {
+    var localEdits = getSoulVerseEdits();
+    if (!db) return Promise.reject(new Error("Shared scripture storage is unavailable."));
+    return db.from("soul_verse_edits").select("verse_reference, text").then(function (res) {
+      if (res && res.error) throw res.error;
+      var edits = {};
+      (res.data || []).forEach(function (row) { edits[row.verse_reference] = row.text; });
+
+      // Bring any older browser-only editor changes into shared storage once.
+      var legacyRows = [];
+      if (canEdit()) Object.keys(localEdits).forEach(function (reference) {
+        if (!Object.prototype.hasOwnProperty.call(edits, reference)) {
+          legacyRows.push({ verse_reference: reference, text: localEdits[reference] });
+        }
+      });
+      if (!legacyRows.length) return edits;
+      return db.from("soul_verse_edits").upsert(legacyRows, { onConflict: "verse_reference" }).then(function (saveRes) {
+        if (saveRes && saveRes.error) throw saveRes.error;
+        legacyRows.forEach(function (row) { edits[row.verse_reference] = row.text; });
+        return edits;
+      });
+    });
+  }
+
+  function renderSoulVerseEntries(verses, savedVerseEdits, editable) {
+    soulVerseBody.innerHTML = "";
+    verses.forEach(function (verse) {
+      var block = el("div", "soul-verse-entry");
+      block.appendChild(el("strong", null, verse.reference));
+      var wording = Object.prototype.hasOwnProperty.call(savedVerseEdits, verse.reference)
+        ? savedVerseEdits[verse.reference] : verse.text;
+      if (editable) {
+        var editor = el("textarea", "soul-verse-editor");
+        editor.setAttribute("aria-label", "Temporary Cebuano wording for " + verse.reference);
+        editor.setAttribute("data-verse-reference", verse.reference);
+        editor.rows = 3;
+        editor.value = wording;
+        block.appendChild(editor);
+      } else {
+        block.appendChild(el("p", "soul-verse-text", wording));
+      }
+      soulVerseBody.appendChild(block);
+    });
+  }
+
+  function updateSoulVerseEditorAccess(editable) {
+    document.getElementById("soulVerseVersion").textContent = editable
+      ? "Temporaryong Cebuano nga pagpasabot · editor lamang ang makausab"
+      : "Temporaryong Cebuano nga pagpasabot";
+    document.getElementById("soulVerseCredit").textContent = editable
+      ? "Dili kini kinutlo gikan sa usa ka hubad sa Bibliya. Ang mga kausaban ipaambit sa tanang mobisita."
+      : "Temporaryong pagpasabot kini, dili kinutlo gikan sa usa ka hubad sa Bibliya.";
+    soulVerseSave.hidden = !editable;
+    document.getElementById("soulVerseModalActions").hidden = !editable;
+  }
+
+  function refreshSoulVerseEditorAccess() {
+    if (!soulVerseScrim.classList.contains("open") || !lastSoulVerseTrigger) return;
+    var verses = SOUL_VERSES[lastSoulVerseTrigger.getAttribute("data-scripture")];
+    if (!verses) return;
+    var editable = canEdit();
+    updateSoulVerseEditorAccess(editable);
+    renderSoulVerseEntries(verses, getSoulVerseEdits(), editable);
+  }
+
   function closeSoulVerseModal() {
     soulVerseScrim.classList.remove("open");
     if (lastSoulVerseTrigger) lastSoulVerseTrigger.focus();
@@ -2556,35 +2622,45 @@
     if (!verses) return;
     lastSoulVerseTrigger = reference;
     soulVerseTitle.textContent = reference.textContent.trim();
-    soulVerseBody.innerHTML = "";
-    var savedVerseEdits = getSoulVerseEdits();
-    verses.forEach(function (verse) {
-      var block = el("div", "soul-verse-entry");
-      block.appendChild(el("strong", null, verse.reference));
-      var editor = el("textarea", "soul-verse-editor");
-      editor.setAttribute("aria-label", "Temporary Cebuano wording for " + verse.reference);
-      editor.setAttribute("data-verse-reference", verse.reference);
-      editor.rows = 3;
-      editor.value = Object.prototype.hasOwnProperty.call(savedVerseEdits, verse.reference) ? savedVerseEdits[verse.reference] : verse.text;
-      block.appendChild(editor);
-      soulVerseBody.appendChild(block);
-    });
+    updateSoulVerseEditorAccess(canEdit());
+    soulVerseBody.textContent = "Nag-load sa mga bersikulo…";
     soulVerseSaveStatus.textContent = "";
     soulVerseScrim.classList.add("open");
     document.getElementById("soulVerseModalClose").focus();
+    loadSoulVerseEdits().then(function (savedVerseEdits) {
+      if (soulVerseTitle.textContent !== reference.textContent.trim()) return;
+      try { localStorage.setItem(SOUL_VERSE_EDITS_KEY, JSON.stringify(savedVerseEdits)); } catch (e) {}
+      renderSoulVerseEntries(verses, savedVerseEdits, canEdit());
+    }).catch(function () {
+      if (soulVerseTitle.textContent !== reference.textContent.trim()) return;
+      var editable = canEdit();
+      renderSoulVerseEntries(verses, editable ? getSoulVerseEdits() : {}, editable);
+      if (editable) soulVerseSaveStatus.textContent = "Dili ma-load ang shared verses. Susiha ang Supabase setup ug koneksyon.";
+    });
   });
 
   soulVerseSave.addEventListener("click", function () {
-    var edits = getSoulVerseEdits();
-    soulVerseBody.querySelectorAll("[data-verse-reference]").forEach(function (editor) {
-      edits[editor.getAttribute("data-verse-reference")] = editor.value.trim();
-    });
-    try {
-      localStorage.setItem(SOUL_VERSE_EDITS_KEY, JSON.stringify(edits));
-      soulVerseSaveStatus.textContent = "Na-save dinhi niining browser.";
-    } catch (err) {
-      soulVerseSaveStatus.textContent = "Wala ma-save. Susiha ang browser storage settings.";
+    if (!canEdit()) return;
+    if (!db) {
+      soulVerseSaveStatus.textContent = "Walay koneksyon sa shared storage. Dili na-save ang kausaban.";
+      return;
     }
+    var edits = getSoulVerseEdits();
+    var rows = [];
+    soulVerseBody.querySelectorAll("[data-verse-reference]").forEach(function (editor) {
+      var reference = editor.getAttribute("data-verse-reference");
+      edits[reference] = editor.value.trim();
+      rows.push({ verse_reference: reference, text: edits[reference] });
+    });
+    soulVerseSave.disabled = true;
+    soulVerseSaveStatus.textContent = "Gina-save ang mga kausaban…";
+    db.from("soul_verse_edits").upsert(rows, { onConflict: "verse_reference" }).then(function (res) {
+      if (res && res.error) throw res.error;
+      try { localStorage.setItem(SOUL_VERSE_EDITS_KEY, JSON.stringify(edits)); } catch (e) {}
+      soulVerseSaveStatus.textContent = "Na-save ug gipaambit sa tanang mobisita.";
+    }).catch(function () {
+      soulVerseSaveStatus.textContent = "Wala ma-save. Susiha ang koneksyon ug editor permissions.";
+    }).then(function () { soulVerseSave.disabled = false; });
   });
 
   document.getElementById("soulVerseModalClose").addEventListener("click", closeSoulVerseModal);
