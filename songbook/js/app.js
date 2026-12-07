@@ -1155,6 +1155,60 @@
     lessonContentEl.appendChild(list);
   }
 
+  // Render the lesson's lightweight Markdown without inserting user HTML.
+  function appendLessonInline(parent, text) {
+    var pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|_[^_]+_|~~[^~]+~~)/g;
+    var last = 0, match;
+    while ((match = pattern.exec(text))) {
+      if (match.index > last) parent.appendChild(document.createTextNode(text.slice(last, match.index)));
+      var token = match[0], node;
+      if (token.slice(0, 2) === "**") { node = document.createElement("strong"); node.textContent = token.slice(2, -2); }
+      else if (token.slice(0, 2) === "__") { node = document.createElement("u"); node.textContent = token.slice(2, -2); }
+      else if (token.slice(0, 2) === "~~") { node = document.createElement("del"); node.textContent = token.slice(2, -2); }
+      else { node = document.createElement("em"); node.textContent = token.slice(1, -1); }
+      parent.appendChild(node); last = pattern.lastIndex;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function renderLessonMarkdown(container, source) {
+    var lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
+    var paragraph = [];
+    var list = null;
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      var p = document.createElement("p");
+      appendLessonInline(p, paragraph.join(" "));
+      container.appendChild(p); paragraph = [];
+    }
+    function closeList() { if (list) { container.appendChild(list); list = null; } }
+    lines.forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) { flushParagraph(); closeList(); return; }
+      var heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph(); closeList();
+        var h = document.createElement("h" + Math.min(3, heading[1].length));
+        appendLessonInline(h, heading[2]); container.appendChild(h); return;
+      }
+      var bullet = raw.match(/^(\s*)[-*+]\s+(.+)$/);
+      var numbered = raw.match(/^(\s*)\d+[.)]\s+(.+)$/);
+      if (bullet || numbered) {
+        flushParagraph();
+        var match = bullet || numbered;
+        var type = bullet ? "ul" : "ol";
+        if (!list || list.tagName.toLowerCase() !== type) {
+          closeList(); list = document.createElement(type);
+        }
+        var li = document.createElement("li");
+        appendLessonInline(li, match[2]); list.appendChild(li); return;
+      }
+      closeList();
+      paragraph.push(line);
+    });
+    flushParagraph(); closeList();
+  }
+
   function renderLessonReader() {
     var lesson = BIBLICAL_LESSONS.find(function (item) { return item.id === lessonPageState.lessonId && item.category === "Discipleship Lessons"; });
     if (!lesson) {
@@ -1186,19 +1240,15 @@
       actions.appendChild(edit); actions.appendChild(remove); reader.appendChild(actions);
     }
     var body = el("div", "lesson-reader-body");
-    lesson.body.split(/\n\s*\n/).forEach(function (paragraph) {
-      if (paragraph.trim()) body.appendChild(el("p", null, paragraph.trim()));
-    });
+    renderLessonMarkdown(body, lesson.body);
     reader.appendChild(body);
     reader.appendChild(el("p", "lesson-note", "Basaha ang mga bersikulo sa imong Bibliya ug gamita kini isip giya sa personal nga pagtuon o pagtudlo."));
     var nav = el("div", "lesson-reader-nav");
     var prev = el("button", "lesson-nav-btn", "← Naunang leksyon");
-    prev.type = "button";
-    prev.disabled = index <= 0;
+    prev.type = "button"; prev.disabled = index <= 0;
     prev.setAttribute("data-lesson-neighbor", index > 0 ? items[index - 1].id : "");
     var next = el("button", "lesson-nav-btn", "Sunod nga leksyon →");
-    next.type = "button";
-    next.disabled = index >= items.length - 1;
+    next.type = "button"; next.disabled = index >= items.length - 1;
     next.setAttribute("data-lesson-neighbor", index < items.length - 1 ? items[index + 1].id : "");
     nav.appendChild(prev); nav.appendChild(next); reader.appendChild(nav);
     lessonContentEl.appendChild(reader);
@@ -1231,6 +1281,32 @@
     categoryLabel.appendChild(category); form.appendChild(categoryLabel);
     var bodyLabel = el("label", "lesson-field", "Lesson content");
     var body = el("textarea", "lesson-body-input"); body.name = "body"; body.required = true; body.rows = 14; body.value = existing ? existing.body : "";
+    var formatHelp = el("p", "lesson-format-help", "Formatting: use the toolbar or Markdown. Blank lines create paragraphs; # / ## / ### create headings; - creates bullets; 1. creates numbered points. **bold**, *italic*, and __underline__ are supported.");
+    bodyLabel.appendChild(formatHelp);
+    var formatBar = el("div", "lesson-format-toolbar");
+    [
+      ["Bold", "**", "**"], ["Italic", "*", "*"], ["Underline", "__", "__"],
+      ["Heading", "## ", ""], ["Bullet list", "- ", ""], ["Numbered list", "1. ", ""]
+    ].forEach(function (item) {
+      var button = el("button", "lesson-format-btn", item[0]);
+      button.type = "button";
+      button.addEventListener("click", function () {
+        var start = body.selectionStart, end = body.selectionEnd;
+        var selected = body.value.slice(start, end);
+        var replacement;
+        if (item[1] === "**" || item[1] === "*" || item[1] === "__") {
+          replacement = item[1] + (selected || "text") + item[2];
+          body.setRangeText(replacement, start, end, "select");
+        } else {
+          var lines = (selected || "List item").split("\n");
+          replacement = lines.map(function (line) { return item[1] + line; }).join("\n");
+          body.setRangeText(replacement, start, end, "select");
+        }
+        body.focus();
+      });
+      formatBar.appendChild(button);
+    });
+    bodyLabel.appendChild(formatBar);
     bodyLabel.appendChild(body); form.appendChild(bodyLabel);
     var message = el("p", "lesson-form-message"); message.setAttribute("aria-live", "polite"); form.appendChild(message);
     var actions = el("div", "lesson-form-actions");

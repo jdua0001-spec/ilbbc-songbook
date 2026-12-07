@@ -1000,3 +1000,64 @@
   .soul-guide-callout { padding: 17px; }
   .soul-gospel-steps article { padding: 14px; }
 }
+
+
+/* ---------- Discipleship lesson Markdown formatting ---------- */
+.lesson-format-help {
+  margin: 0 0 9px;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.lesson-format-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 9px;
+}
+.lesson-format-btn {
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lesson-format-btn:hover,
+.lesson-format-btn:focus-visible {
+  border-color: var(--amber-deep);
+  color: var(--amber-deep);
+}
+.lesson-reader-body p {
+  margin: 0 0 1.15em;
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+.lesson-reader-body h1,
+.lesson-reader-body h2,
+.lesson-reader-body h3 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  line-height: 1.3;
+}
+.lesson-reader-body h1 { font-size: 25px; margin: 1.35em 0 .55em; }
+.lesson-reader-body h2 { font-size: 21px; margin: 1.25em 0 .5em; }
+.lesson-reader-body h3 { font-size: 18px; margin: 1.1em 0 .45em; }
+.lesson-reader-body ul,
+.lesson-reader-body ol {
+  margin: .35em 0 1.2em;
+  padding-left: 1.8em;
+  color: var(--ink);
+}
+.lesson-reader-body li {
+  padding-left: .25em;
+  margin: 0 0 .55em;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.lesson-reader-body li::marker { color: var(--amber-deep); }
+.lesson-reader-body > :first-child { margin-top: 0; }
+.lesson-reader-body > :last-child { margin-bottom: 0; }
