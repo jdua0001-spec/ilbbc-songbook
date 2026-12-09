@@ -990,9 +990,6 @@
   }
 
   var LESSONS_DELETED_KEY = "songbook:lessons:deleted";
-  // Former built-in sample lessons: purged from old caches and server results.
-  var REMOVED_SAMPLE_LESSON_IDS = ["discipleship-assurance", "discipleship-word", "discipleship-prayer",
-    "discipleship-growth", "discipleship-baptism", "discipleship-church", "discipleship-service", "discipleship-witness"];
 
   function getDeletedLessonIds() {
     try {
@@ -1008,7 +1005,7 @@
   }
 
   function withoutDeletedLessons(list) {
-    var gone = getDeletedLessonIds().concat(REMOVED_SAMPLE_LESSON_IDS);
+    var gone = getDeletedLessonIds();
     return list.filter(function (lesson) { return gone.indexOf(lesson.id) < 0; });
   }
 
@@ -1039,7 +1036,8 @@
   }
 
   function lessonsInCategory(category) {
-    return BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === category; });
+    return BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === category; })
+      .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
   }
 
   function renderLessonSidebar() {
@@ -1143,7 +1141,7 @@
     function closeList() { if (list) { container.appendChild(list); list = null; } }
     lines.forEach(function (raw) {
       var line = raw.trim();
-      if (!line) { flushParagraph(); closeList(); return; }
+      if (!line) { flushParagraph(); return; }
       var heading = line.match(/^(#{1,3})\s+(.+)$/);
       if (heading) {
         flushParagraph(); closeList();
@@ -1158,6 +1156,7 @@
         var type = bullet ? "ul" : "ol";
         if (!list || list.tagName.toLowerCase() !== type) {
           closeList(); list = document.createElement(type);
+          if (type === "ol") { var startAt = parseInt(raw.trim(), 10); if (startAt > 1) list.start = startAt; }
         }
         var li = document.createElement("li");
         appendLessonInline(li, match[2]); list.appendChild(li); return;
@@ -1231,13 +1230,18 @@
     var titleLabel = el("label", "lesson-field", "Lesson title");
     var title = el("input", "lesson-title-input"); title.name = "title"; title.required = true; title.maxLength = 180; title.value = existing ? existing.title : "";
     titleLabel.appendChild(title); form.appendChild(titleLabel);
-    var categoryLabel = el("label", "lesson-field", "Category");
-    var category = el("select", "lesson-category-input"); category.name = "category";
-    ["Discipleship Lessons"].forEach(function (name) {
-      var option = el("option", null, name); option.value = name; category.appendChild(option);
-    });
-    category.value = existing ? existing.category : "Discipleship Lessons";
-    categoryLabel.appendChild(category); form.appendChild(categoryLabel);
+    // Lessons here always belong to Discipleship Lessons, so there is no category picker.
+    var category = { value: existing && existing.category ? existing.category : "Discipleship Lessons" };
+    var positionLabel = el("label", "lesson-field", "Position in list (1 = first)");
+    var position = el("input", "lesson-title-input"); position.name = "position"; position.type = "number"; position.min = "1"; position.step = "1";
+    var currentPeers = lessonsInCategory("Discipleship Lessons");
+    if (existing) {
+      var existingIndex = currentPeers.sort(function (a, b) { return a.order - b.order; }).findIndex(function (item) { return item.id === existing.id; });
+      position.value = String(existingIndex >= 0 ? existingIndex + 1 : currentPeers.length);
+    } else {
+      position.value = String(currentPeers.length + 1);
+    }
+    positionLabel.appendChild(position); form.appendChild(positionLabel);
     var bodyLabel = el("label", "lesson-field", "Lesson content");
     var body = el("textarea", "lesson-body-input"); body.name = "body"; body.required = true; body.rows = 14; body.value = existing ? existing.body : "";
     var formatHelp = el("p", "lesson-format-help", "Formatting: use the toolbar or Markdown. Blank lines create paragraphs; # / ## / ### create headings; - creates bullets; 1. creates numbered points. **bold**, *italic*, and __underline__ are supported.");
@@ -1251,15 +1255,25 @@
       button.type = "button";
       button.addEventListener("click", function () {
         var start = body.selectionStart, end = body.selectionEnd;
-        var selected = body.value.slice(start, end);
         var replacement;
         if (item[1] === "**" || item[1] === "*" || item[1] === "__") {
+          var selected = body.value.slice(start, end);
           replacement = item[1] + (selected || "text") + item[2];
           body.setRangeText(replacement, start, end, "select");
         } else {
-          var lines = (selected || "List item").split("\n");
-          replacement = lines.map(function (line) { return item[1] + line; }).join("\n");
-          body.setRangeText(replacement, start, end, "select");
+          // Block formats apply to every whole line touched by the selection.
+          var lineStart = body.value.lastIndexOf("\n", start - 1) + 1;
+          var lineEnd = body.value.indexOf("\n", end);
+          if (lineEnd < 0) lineEnd = body.value.length;
+          var block = body.value.slice(lineStart, lineEnd) || "List item";
+          var lines = block.split("\n").filter(function (line) { return line.trim() !== ""; });
+          if (!lines.length) lines = ["List item"];
+          var numbering = item[1] === "1. ";
+          replacement = lines.map(function (line, i) {
+            var clean = line.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+|#{1,3}\s+)/, "");
+            return (numbering ? (i + 1) + ". " : item[1]) + clean;
+          }).join("\n");
+          body.setRangeText(replacement, lineStart, lineEnd, "select");
         }
         body.focus();
       });
@@ -1279,14 +1293,29 @@
       save.disabled = true; message.textContent = "Saving…";
       var selectedCategory = category.value;
       var current = existing || { id: "lesson-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), order: 0 };
-      var nextOrder = lessonsInCategory(selectedCategory).reduce(function (max, item) { return Math.max(max, item.order || 0); }, 0) + 1;
-      var lesson = { id: current.id, title: title.value.trim(), body: body.value.trim(), category: selectedCategory,
-        sort_order: existing && existing.category === selectedCategory ? existing.order : nextOrder };
-      db.from("biblical_lessons").upsert(lesson, { onConflict: "id" }).then(function (res) {
+      var lesson = { id: current.id, title: title.value.trim(), body: body.value.trim(), category: selectedCategory, sort_order: 0 };
+      // Put the lesson at the chosen position and renumber the rest 1..n.
+      var others = lessonsInCategory(selectedCategory).filter(function (item) { return item.id !== current.id; })
+        .sort(function (a, b) { return a.order - b.order; });
+      var wanted = parseInt(position.value, 10);
+      if (isNaN(wanted)) wanted = others.length + 1;
+      wanted = Math.max(1, Math.min(others.length + 1, wanted));
+      var ordered = others.slice();
+      ordered.splice(wanted - 1, 0, { id: lesson.id });
+      var rows = [];
+      ordered.forEach(function (item, i) {
+        var n = i + 1;
+        if (item.id === lesson.id) { lesson.sort_order = n; rows.push(lesson); }
+        else if (item.order !== n) rows.push({ id: item.id, title: item.title, body: item.body, category: item.category, sort_order: n });
+      });
+      db.from("biblical_lessons").upsert(rows, { onConflict: "id" }).then(function (res) {
         if (res.error) throw res.error;
+        rows.forEach(function (row) {
+          var normalized = normalizeLesson(row);
+          var index = BIBLICAL_LESSONS.findIndex(function (item) { return item.id === normalized.id; });
+          if (index < 0) BIBLICAL_LESSONS.push(normalized); else BIBLICAL_LESSONS[index] = normalized;
+        });
         var normalized = normalizeLesson(lesson);
-        var index = BIBLICAL_LESSONS.findIndex(function (item) { return item.id === normalized.id; });
-        if (index < 0) BIBLICAL_LESSONS.push(normalized); else BIBLICAL_LESSONS[index] = normalized;
         BIBLICAL_LESSONS.sort(function (a, b) { return a.order - b.order; });
         cacheLessons();
         lessonPageState.category = selectedCategory; lessonPageState.lessonId = normalized.id; lessonPageState.view = "reader";
