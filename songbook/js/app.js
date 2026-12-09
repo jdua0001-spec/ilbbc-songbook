@@ -974,65 +974,9 @@
     "body": "Gitudloan kita ni Jesus sa pag-ampo ug pagsalig sa atong Langitnong Amahan. Ang pag-ampo dili pasundayag kondili kinasingkasing nga pakig-uban sa Dios.\n\nMga basahon: Mateo 6:5-13; Filipos 4:6-7; 1 Pedro 5:7.",
     "order": 23,
     "category": "Sunday School Lessons"
-  },
-  {
-    "id": "discipleship-assurance",
-    "title": "Kasegurohan sa Kaluwasan",
-    "body": "Ang kaluwasan gasa sa Dios pinaagi sa pagtuo kang Jesu-Cristo. Ang magtutuo makasalig sa saad sa Dios, dili sa pagbati o sa kahingpitan sa kaugalingong binuhatan.\n\nMga basahon: Juan 5:24; Roma 8:1, 38-39; 1 Juan 5:11-13.\n\nPangunang pagtulon-an: Ang Dios matinumanon sa Iyang Pulong. Ang magtutuo motubo ug mosunod kang Cristo isip bunga sa kaluwasan, dili aron paliton kini.\n\nHisguti: Unsa ang basihan sa imong kasegurohan sa kaluwasan? Asa ka modangop kon magduhaduha ka?",
-    "order": 1,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-word",
-    "title": "Pagbasa ug Pagkinabuhi Sumala sa Pulong sa Dios",
-    "body": "Ang Bibliya mao ang Pulong sa Dios ug giya sa magtutuo sa pagtuo ug pagkinabuhi. Basaha kini kanunay, sabta ang konteksto, ug tumana ang kamatuoran nga imong nakat-onan.\n\nMga basahon: Salmo 119:9-11, 105; 2 Timoteo 3:16-17; Santiago 1:22-25.\n\nPangunang pagtulon-an: Sugdi sa pagbasa sa Ebanghelyo ni Juan, pipila ka bersikulo matag adlaw. Pangayoa sa Dios ang pagsabot ug isulat ang usa ka kamatuoran ug usa ka paagi sa pagtuman niini.\n\nHisguti: Unsay imong nakat-onan karong semanaha? Unsaon nimo kini pagtuman?",
-    "order": 2,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-prayer",
-    "title": "Pag-ampo ug Pakig-uban sa Dios",
-    "body": "Ang pag-ampo mao ang kinasingkasing nga pakig-istorya sa Dios. Pinasikad sa Iyang Pulong, moduol kita uban ang pagdayeg, pagpasalamat, pagsugid sa sala, ug pagpangayo sa Iyang tabang.\n\nMga basahon: Mateo 6:9-13; Filipos 4:6-7; 1 Tesalonica 5:17.\n\nPangunang pagtulon-an: Ang pag-ampo dili pamaagi sa pagpugos sa Dios. Salig sa Iyang kaalam ug kabubut-on, ug pag-ampo usab alang sa uban.\n\nHisguti: Unsay makatabang kanimo sa paghimo og matinud-anong panahon sa pag-ampo matag adlaw?",
-    "order": 3,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-growth",
-    "title": "Pagtubo sa Bag-ong Kinabuhi kang Cristo",
-    "body": "Ang magtutuo adunay bag-ong kinabuhi diha kang Cristo. Ang pagtubo naglakip sa pagbiya sa sala, pagsunod sa Pulong, pagsalig sa tabang sa Balaang Espiritu, ug pagpakita sa kinaiya ni Cristo.\n\nMga basahon: 2 Corinto 5:17; Galacia 5:16, 22-23; Colosas 3:1-17.\n\nPangunang pagtulon-an: Ang pagtubo usa ka proseso. Kon mapakyas, duol sa Dios, isugid ang sala, dawata ang Iyang kapasayloan, ug pangayo og tabang sa pagtuman.\n\nHisguti: Unsang batasana ang gusto nimong tugotan sa Dios nga usbon? Kinsa ang makatabang ug moampo uban kanimo?",
-    "order": 4,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-baptism",
-    "title": "Bautismo sa Magtutuo",
-    "body": "Ang bautismo alang sa tawo nga personal nang misalig kang Jesu-Cristo. Pinaagi sa pagtuslob sa tubig, ang magtutuo nagpakita sa iyang pag-ila sa kamatayon, paglubong, ug pagkabanhaw ni Cristo. Ang bautismo dili maoy makaluwas; kini lakang sa pagkamasinugtanon human sa pagtuo.\n\nMga basahon: Mateo 28:19-20; Buhat 2:41; Roma 6:3-4; Buhat 8:36-38.\n\nPangunang pagtulon-an: Hisguti ang kahulogan sa bautismo uban sa pastor ug sa inyong iglesia ug pangutana bahin sa sunod nga lakang sa pagkamasinugtanon.\n\nHisguti: Unsay gisimbolo sa bautismo? Ngano nga ang magtutuo magpabautismo human mosalig kang Cristo?",
-    "order": 5,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-church",
-    "title": "Ang Lokal nga Iglesia ug Panag-uban",
-    "body": "Gibutang sa Dios ang magtutuo diha sa lawas ni Cristo aron mosimba, magtuon sa Pulong, mag-ampo, mag-alagad, ug magdasigay. Ang lokal nga iglesia motabang sa magtutuo nga motubo ug magpabilin nga matinud-anon.\n\nMga basahon: Buhat 2:41-42; 1 Corinto 12:12-27; Hebreo 10:24-25.\n\nPangunang pagtulon-an: Pangitaa ang panag-uban sa lokal nga iglesia nga nagtudlo sa Bibliya. Pakigkita sa pastor ug pangutana unsaon pag-apil sa mga pagtigom ug pag-alagad.\n\nHisguti: Sa unsang paagi makatabang ang ubang magtutuo sa imong pagtubo? Unsaon nimo pagdasig kanila?",
-    "order": 6,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-service",
-    "title": "Pag-alagad ug Pagdumala sa Gasa sa Dios",
-    "body": "Ang Dios naghatag sa matag magtutuo og panahon, kahinguhaan, abilidad, ug kahigayonan sa pag-alagad. Mag-alagad kita uban ang gugma ug pagpaubos, dili aron mangita og pagdayeg kondili aron mapasidunggan si Cristo ug matabangan ang uban.\n\nMga basahon: Roma 12:1-8; 1 Pedro 4:10-11; Marcos 10:45.\n\nPangunang pagtulon-an: Sugdi sa matinud-anong pag-alagad sa pamilya ug iglesia. Pangayo og tambag sa pastor o lider sa pagpili og buluhaton nga makatabang sa uban.\n\nHisguti: Unsang abilidad o kahigayonan ang imong magamit sa pagtabang sa uban karong semanaha?",
-    "order": 7,
-    "category": "Discipleship Lessons"
-  },
-  {
-    "id": "discipleship-witness",
-    "title": "Pagpaambit sa Ebanghelyo ug Paghimo og Tinun-an",
-    "body": "Gisugo ni Jesus ang Iyang mga tinun-an sa pagpaambit sa Ebanghelyo ug pagtudlo sa uban sa pagsunod Kaniya. Magpamatuod kita pinaagi sa matinud-anong mga pulong ug maayong kinabuhi, uban ang kalumo ug pagtahod.\n\nMga basahon: Mateo 28:18-20; Buhat 1:8; Roma 1:16; 1 Pedro 3:15.\n\nPangunang pagtulon-an: Sugdi pinaagi sa pag-ampo alang sa usa ka tawo, paminawa siya, ug ipaambit ang maayong balita gikan sa Bibliya. Kon adunay motuo, tabangi siya sa pagsugod sa pagbasa sa Pulong ug sa pagpangita og panag-uban sa lokal nga iglesia.\n\nHisguti: Kinsa ang imong maampoan ug maistoryahan uban ang pagtugot ug pagtahod?",
-    "order": 8,
-    "category": "Discipleship Lessons"
   }
 ];
-  var lessonPageState = { view: "reader", category: "Discipleship Lessons", lessonId: "discipleship-assurance", query: "" };
+  var lessonPageState = { view: "reader", category: "Discipleship Lessons", lessonId: "", query: "" };
   var lessonsPageEl = document.getElementById("lessonsPage");
   var lessonContentEl = document.getElementById("lessonContent");
   var LESSONS_CACHE_KEY = "songbook:lessons";
@@ -1045,19 +989,37 @@
     try { localStorage.setItem(LESSONS_CACHE_KEY, JSON.stringify(BIBLICAL_LESSONS)); } catch (e) {}
   }
 
+  var LESSONS_DELETED_KEY = "songbook:lessons:deleted";
+  // Former built-in sample lessons: purged from old caches and server results.
+  var REMOVED_SAMPLE_LESSON_IDS = ["discipleship-assurance", "discipleship-word", "discipleship-prayer",
+    "discipleship-growth", "discipleship-baptism", "discipleship-church", "discipleship-service", "discipleship-witness"];
+
+  function getDeletedLessonIds() {
+    try {
+      var ids = JSON.parse(localStorage.getItem(LESSONS_DELETED_KEY) || "[]");
+      return Array.isArray(ids) ? ids : [];
+    } catch (e) { return []; }
+  }
+
+  function markLessonDeleted(id) {
+    var ids = getDeletedLessonIds();
+    if (ids.indexOf(id) < 0) ids.push(id);
+    try { localStorage.setItem(LESSONS_DELETED_KEY, JSON.stringify(ids)); } catch (e) {}
+  }
+
+  function withoutDeletedLessons(list) {
+    var gone = getDeletedLessonIds().concat(REMOVED_SAMPLE_LESSON_IDS);
+    return list.filter(function (lesson) { return gone.indexOf(lesson.id) < 0; });
+  }
+
   function loadCachedLessons() {
     try {
       var cached = JSON.parse(localStorage.getItem(LESSONS_CACHE_KEY) || "null");
-      if (Array.isArray(cached) && cached.length) {
-        var hasDiscipleship = cached.some(function (lesson) { return lesson.category === "Discipleship Lessons"; });
-        if (!hasDiscipleship) {
-          var cachedIds = {};
-          cached.forEach(function (lesson) { cachedIds[lesson.id] = true; });
-          BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === "Discipleship Lessons"; }).forEach(function (lesson) {
-            if (!cachedIds[lesson.id]) cached.push(lesson);
-          });
-        }
-        BIBLICAL_LESSONS = cached;
+      if (Array.isArray(cached)) {
+        // Trust the cache as-is (even when empty) so deleted lessons stay deleted.
+        BIBLICAL_LESSONS = withoutDeletedLessons(cached);
+      } else {
+        BIBLICAL_LESSONS = withoutDeletedLessons(BIBLICAL_LESSONS);
       }
     } catch (e) {}
   }
@@ -1067,12 +1029,9 @@
     db.from("biblical_lessons").select("id,title,body,sort_order,category").order("sort_order", { ascending: true })
       .then(function (res) {
         if (res.error) throw res.error;
-        if (Array.isArray(res.data) && res.data.length) {
+        if (Array.isArray(res.data)) {
           var serverLessons = res.data.map(normalizeLesson);
-          BIBLICAL_LESSONS.filter(function (lesson) { return lesson.category === "Discipleship Lessons"; }).forEach(function (fallback) {
-            if (!serverLessons.some(function (item) { return item.id === fallback.id; })) serverLessons.push(fallback);
-          });
-          BIBLICAL_LESSONS = serverLessons;
+          BIBLICAL_LESSONS = withoutDeletedLessons(serverLessons);
           cacheLessons();
           renderBiblicalLessons();
         }
@@ -1351,6 +1310,7 @@
       db.from("biblical_lessons").delete().eq("id", deleteId).then(function (res) {
         if (res.error) throw res.error;
         BIBLICAL_LESSONS = BIBLICAL_LESSONS.filter(function (item) { return item.id !== deleteId; });
+        markLessonDeleted(deleteId);
         cacheLessons(); lessonPageState.view = "reader";
         lessonPageState.lessonId = lessonsInCategory("Discipleship Lessons")[0] ? lessonsInCategory("Discipleship Lessons")[0].id : "";
         renderBiblicalLessons();
