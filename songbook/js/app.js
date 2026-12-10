@@ -1128,17 +1128,92 @@
     if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
   }
 
+  // ---- Lesson lists: bullets or numbered (1. / a. / A. / i. / I.), nested by indentation ----
+  var LESSON_LIST_STYLES = [
+    ["decimal", "1. 2. 3."], ["lower-alpha", "a. b. c."], ["upper-alpha", "A. B. C."],
+    ["lower-roman", "i. ii. iii."], ["upper-roman", "I. II. III."], ["bullet", "\u2022 Bullets"]
+  ];
+  var LESSON_LEVEL_STYLES = ["decimal", "lower-alpha", "lower-roman", "decimal"];
+  var LESSON_ITEM_PATTERN = /^([ ]*)(?:([-*+])|(\d+|[a-zA-Z]|[ivx]{2,}|[IVX]{2,})[.)])[ ]+(.*)$/;
+
+  function lessonToRoman(n) {
+    var map = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+    var out = "";
+    map.forEach(function (pair) { while (n >= pair[0]) { out += pair[1]; n -= pair[0]; } });
+    return out;
+  }
+
+  function lessonFromRoman(text) {
+    var values = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
+    var lower = text.toLowerCase(), total = 0;
+    for (var i = 0; i < lower.length; i++) {
+      var current = values[lower[i]] || 0, next = values[lower[i + 1]] || 0;
+      total += current < next ? -current : current;
+    }
+    return total;
+  }
+
+  function lessonToken(style, n) {
+    if (style === "lower-alpha") return String.fromCharCode(96 + ((n - 1) % 26) + 1);
+    if (style === "upper-alpha") return String.fromCharCode(64 + ((n - 1) % 26) + 1);
+    if (style === "lower-roman") return lessonToRoman(n);
+    if (style === "upper-roman") return lessonToRoman(n).toUpperCase();
+    return String(n);
+  }
+
+  // Read one list line; returns null when the line is not a list item.
+  function parseLessonItem(raw) {
+    var match = String(raw).replace(/\t/g, "  ").match(LESSON_ITEM_PATTERN);
+    if (!match) return null;
+    var item = { indent: match[1].length, text: match[4], kind: "ul", style: "bullet", token: "", value: 1 };
+    if (match[2]) return item;
+    var token = match[3];
+    item.kind = "ol"; item.token = token;
+    if (/^\d+$/.test(token)) { item.style = "decimal"; item.value = parseInt(token, 10); }
+    else if (token === "i" || /^[ivx]{2,}$/.test(token)) { item.style = "lower-roman"; item.value = lessonFromRoman(token); }
+    else if (token === "I" || /^[IVX]{2,}$/.test(token)) { item.style = "upper-roman"; item.value = lessonFromRoman(token); }
+    else if (token === token.toLowerCase()) { item.style = "lower-alpha"; item.value = token.charCodeAt(0) - 96; }
+    else { item.style = "upper-alpha"; item.value = token.charCodeAt(0) - 64; }
+    return item;
+  }
+
+  // Does this item carry on the group above it, or does it start a new list?
+  function lessonContinues(group, item) {
+    if (!group || group.kind !== item.kind) return false;
+    if (item.kind === "ul") return true;
+    if (item.style === group.style) return true;
+    return item.token === lessonToken(group.style, group.count + 1);
+  }
+
+  // Rewrite list markers so numbers/letters run in order (1. 2. 3. / a. b. c.).
+  function renumberLessonText(text) {
+    var groups = [];
+    return String(text).replace(/\r\n?/g, "\n").split("\n").map(function (raw) {
+      var item = parseLessonItem(raw);
+      if (!item) { if (raw.trim() !== "") groups = []; return raw; }
+      while (groups.length && groups[groups.length - 1].indent > item.indent) groups.pop();
+      var top = groups[groups.length - 1];
+      if (top && top.indent === item.indent) {
+        if (lessonContinues(top, item)) top.count += 1;
+        else { groups.pop(); top = null; }
+      } else top = null;
+      if (!top) { top = { indent: item.indent, kind: item.kind, style: item.style, count: Math.max(1, item.value) }; groups.push(top); }
+      var marker = item.kind === "ul" ? "-" : lessonToken(top.style, top.count) + ".";
+      return new Array(item.indent + 1).join(" ") + marker + " " + item.text;
+    }).join("\n");
+  }
+
   function renderLessonMarkdown(container, source) {
     var lines = String(source || "").replace(/\r\n?/g, "\n").split("\n");
     var paragraph = [];
-    var list = null;
+    var groups = [];
     function flushParagraph() {
       if (!paragraph.length) return;
       var p = document.createElement("p");
       appendLessonInline(p, paragraph.join(" "));
       container.appendChild(p); paragraph = [];
     }
-    function closeList() { if (list) { container.appendChild(list); list = null; } }
+    function closeList() { groups = []; }
     lines.forEach(function (raw) {
       var line = raw.trim();
       if (!line) { flushParagraph(); return; }
@@ -1148,23 +1223,34 @@
         var h = document.createElement("h" + Math.min(3, heading[1].length));
         appendLessonInline(h, heading[2]); container.appendChild(h); return;
       }
-      var bullet = raw.match(/^(\s*)[-*+]\s+(.+)$/);
-      var numbered = raw.match(/^(\s*)\d+[.)]\s+(.+)$/);
-      if (bullet || numbered) {
+      var item = parseLessonItem(raw);
+      if (item && item.text.trim() === "") { flushParagraph(); return; }
+      if (item) {
         flushParagraph();
-        var match = bullet || numbered;
-        var type = bullet ? "ul" : "ol";
-        if (!list || list.tagName.toLowerCase() !== type) {
-          closeList(); list = document.createElement(type);
-          if (type === "ol") { var startAt = parseInt(raw.trim(), 10); if (startAt > 1) list.start = startAt; }
+        while (groups.length && groups[groups.length - 1].indent > item.indent) groups.pop();
+        var top = groups[groups.length - 1];
+        if (top && top.indent === item.indent) {
+          if (lessonContinues(top, item)) top.count += 1;
+          else { groups.pop(); top = null; }
+        } else top = null;
+        if (!top) {
+          var parent = groups[groups.length - 1];
+          var listEl = document.createElement(item.kind);
+          if (item.kind === "ol") {
+            listEl.style.listStyleType = item.style;
+            if (item.value > 1) listEl.start = item.value;
+          }
+          if (parent && parent.lastLi) parent.lastLi.appendChild(listEl); else container.appendChild(listEl);
+          top = { indent: item.indent, kind: item.kind, style: item.style, count: Math.max(1, item.value), el: listEl, lastLi: null };
+          groups.push(top);
         }
         var li = document.createElement("li");
-        appendLessonInline(li, match[2]); list.appendChild(li); return;
+        appendLessonInline(li, item.text); top.el.appendChild(li); top.lastLi = li; return;
       }
       closeList();
       paragraph.push(line);
     });
-    flushParagraph(); closeList();
+    flushParagraph();
   }
 
   function renderLessonReader() {
@@ -1244,40 +1330,223 @@
     positionLabel.appendChild(position); form.appendChild(positionLabel);
     var bodyLabel = el("label", "lesson-field", "Lesson content");
     var body = el("textarea", "lesson-body-input"); body.name = "body"; body.required = true; body.rows = 14; body.value = existing ? existing.body : "";
-    var formatHelp = el("p", "lesson-format-help", "Formatting: use the toolbar or Markdown. Blank lines create paragraphs; # / ## / ### create headings; - creates bullets; 1. creates numbered points. **bold**, *italic*, and __underline__ are supported.");
+    var formatHelp = el("p", "lesson-format-help", "Lists work like Word: click Bullets or Numbering (click again to turn off), or pick a List style (1. a. A. i. I.). Press Enter for the next item, and Enter on an empty item to finish the list. Tab makes a sub-topic, Shift+Tab goes back up. # / ## / ### make headings; **bold**, *italic*, __underline__ are supported.");
     bodyLabel.appendChild(formatHelp);
     var formatBar = el("div", "lesson-format-toolbar");
-    [
-      ["Bold", "**", "**"], ["Italic", "*", "*"], ["Underline", "__", "__"],
-      ["Heading", "## ", ""], ["Bullet list", "- ", ""], ["Numbered list", "1. ", ""]
-    ].forEach(function (item) {
+
+    // Run a block-level change on the whole lines touched by the selection, then tidy list numbering.
+    function lessonPrefixLength(line) {
+      var item = parseLessonItem(line);
+      return item ? line.replace(/\t/g, "  ").length - item.text.length : 0;
+    }
+
+    // Put the text area's content back, tidy list numbering, and place the caret.
+    // mode: "marker" (just after the list marker), "start", "end", or a column number.
+    function commitLines(lines, lineIndex, mode) {
+      body.value = renumberLessonText(lines.join("\n"));
+      var after = body.value.split("\n");
+      var from = after.slice(0, lineIndex).join("\n").length + (lineIndex > 0 ? 1 : 0);
+      var line = after[lineIndex] || "";
+      var col = typeof mode === "number" ? mode : mode === "marker" ? lessonPrefixLength(line) : mode === "end" ? line.length : 0;
+      body.focus();
+      body.setSelectionRange(from + Math.min(col, line.length), from + Math.min(col, line.length));
+    }
+
+    // Run a block-level change on the whole lines touched by the selection, then tidy list numbering.
+    function applyBlock(transform) {
+      var start = body.selectionStart;
+      var collapsed = start === body.selectionEnd;
+      var lineStart = body.value.lastIndexOf("\n", start - 1) + 1;
+      var lineEnd = body.value.indexOf("\n", body.selectionEnd);
+      if (lineEnd < 0) lineEnd = body.value.length;
+      var count = body.value.slice(lineStart, lineEnd).split("\n").length;
+      var firstIndex = body.value.slice(0, lineStart).split("\n").length - 1;
+      var lines = body.value.split("\n");
+      var oldCol = start - lineStart, oldPrefix = lessonPrefixLength(lines[firstIndex]);
+      transform(lines, firstIndex, firstIndex + count);
+      if (collapsed) {
+        var newPrefix = lessonPrefixLength(lines[firstIndex] || "");
+        commitLines(lines, firstIndex, newPrefix + Math.max(0, oldCol - oldPrefix));
+        return;
+      }
+      body.value = renumberLessonText(lines.join("\n"));
+      var after = body.value.split("\n");
+      var from = after.slice(0, firstIndex).join("\n").length + (firstIndex > 0 ? 1 : 0);
+      var selected = after.slice(firstIndex, firstIndex + count).join("\n");
+      body.focus();
+      body.setSelectionRange(from, from + selected.length);
+    }
+
+    function lessonStyleAbove(lines, index, indent) {
+      for (var i = index - 1; i >= 0; i--) {
+        if (lines[i].trim() === "") continue;
+        var above = parseLessonItem(lines[i]);
+        if (!above || above.indent < indent) return null;
+        if (above.indent === indent) return above.kind === "ol" ? above.style : null;
+      }
+      return null;
+    }
+
+    // style: a list style, or "auto" (numbering that follows the level / the list above).
+    // toggle: like Word's Bullets/Numbering buttons, clicking again on a list turns it off.
+    function applyListStyle(style, toggle) {
+      applyBlock(function (lines, from, to) {
+        var kind = style === "bullet" ? "ul" : "ol";
+        if (toggle) {
+          var every = true, some = false;
+          for (var t = from; t < to; t++) {
+            if (lines[t].trim() === "") continue;
+            some = true;
+            var existingItem = parseLessonItem(lines[t]);
+            if (!existingItem || existingItem.kind !== kind) { every = false; break; }
+          }
+          if (some && every) {
+            for (var r = from; r < to; r++) if (lines[r].trim() !== "") lines[r] = parseLessonItem(lines[r]).text;
+            return;
+          }
+        }
+        var counters = {}, any = false;
+        for (var i = from; i < to; i++) {
+          if (lines[i].trim() === "") continue;
+          var item = parseLessonItem(lines[i]);
+          var indent = item ? item.indent : lines[i].replace(/\t/g, "  ").match(/^ */)[0].length;
+          var text = item ? item.text : lines[i].trim().replace(/^#{1,3}\s+/, "");
+          var useStyle = style === "auto" ? (lessonStyleAbove(lines, i, indent) || LESSON_LEVEL_STYLES[Math.min(3, Math.floor(indent / 2))]) : style;
+          Object.keys(counters).forEach(function (key) { if (Number(key) > indent) delete counters[key]; });
+          counters[indent] = (counters[indent] || 0) + 1;
+          lines[i] = new Array(indent + 1).join(" ") + (useStyle === "bullet" ? "-" : lessonToken(useStyle, counters[indent]) + ".") + " " + text;
+          any = true;
+        }
+        if (!any) lines[from] = (style === "bullet" ? "- " : lessonToken(style === "auto" ? "decimal" : style, 1) + ". ") + "List item";
+      });
+    }
+
+    function shiftList(delta) {
+      applyBlock(function (lines, from, to) {
+        for (var i = from; i < to; i++) {
+          var item = parseLessonItem(lines[i]);
+          if (!item) continue;
+          var indent = Math.max(0, Math.min(6, item.indent + delta));
+          var style = item.style;
+          if (item.kind === "ol") style = lessonStyleAbove(lines, i, indent) || LESSON_LEVEL_STYLES[Math.min(3, Math.floor(indent / 2))];
+          lines[i] = new Array(indent + 1).join(" ") + (item.kind === "ul" ? "-" : lessonToken(style, 1) + ".") + " " + item.text;
+        }
+      });
+    }
+
+    [["Bold", "**", "**"], ["Italic", "*", "*"], ["Underline", "__", "__"]].forEach(function (item) {
       var button = el("button", "lesson-format-btn", item[0]);
       button.type = "button";
       button.addEventListener("click", function () {
         var start = body.selectionStart, end = body.selectionEnd;
-        var replacement;
-        if (item[1] === "**" || item[1] === "*" || item[1] === "__") {
-          var selected = body.value.slice(start, end);
-          replacement = item[1] + (selected || "text") + item[2];
-          body.setRangeText(replacement, start, end, "select");
-        } else {
-          // Block formats apply to every whole line touched by the selection.
-          var lineStart = body.value.lastIndexOf("\n", start - 1) + 1;
-          var lineEnd = body.value.indexOf("\n", end);
-          if (lineEnd < 0) lineEnd = body.value.length;
-          var block = body.value.slice(lineStart, lineEnd) || "List item";
-          var lines = block.split("\n").filter(function (line) { return line.trim() !== ""; });
-          if (!lines.length) lines = ["List item"];
-          var numbering = item[1] === "1. ";
-          replacement = lines.map(function (line, i) {
-            var clean = line.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+|#{1,3}\s+)/, "");
-            return (numbering ? (i + 1) + ". " : item[1]) + clean;
-          }).join("\n");
-          body.setRangeText(replacement, lineStart, lineEnd, "select");
-        }
+        body.setRangeText(item[1] + (body.value.slice(start, end) || "text") + item[2], start, end, "select");
         body.focus();
       });
       formatBar.appendChild(button);
+    });
+
+    var headingButton = el("button", "lesson-format-btn", "Heading");
+    headingButton.type = "button";
+    headingButton.addEventListener("click", function () {
+      applyBlock(function (lines, from, to) {
+        var any = false;
+        for (var i = from; i < to; i++) {
+          if (lines[i].trim() === "") continue;
+          var item = parseLessonItem(lines[i]);
+          lines[i] = "## " + (item ? item.text : lines[i].trim().replace(/^#{1,3}\s+/, ""));
+          any = true;
+        }
+        if (!any) lines[from] = "## Heading";
+      });
+    });
+    formatBar.appendChild(headingButton);
+
+    var bulletsButton = el("button", "lesson-format-btn", "\u2022 Bullets");
+    bulletsButton.type = "button"; bulletsButton.title = "Turn bullets on or off for the selected lines";
+    bulletsButton.addEventListener("click", function () { applyListStyle("bullet", true); });
+    var numberingButton = el("button", "lesson-format-btn", "1. Numbering");
+    numberingButton.type = "button"; numberingButton.title = "Turn numbering on or off for the selected lines";
+    numberingButton.addEventListener("click", function () { applyListStyle("auto", true); });
+    formatBar.appendChild(bulletsButton); formatBar.appendChild(numberingButton);
+
+    var styleSelect = el("select", "lesson-format-btn lesson-format-select");
+    styleSelect.setAttribute("aria-label", "List style");
+    var placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "List style\u2026";
+    styleSelect.appendChild(placeholder);
+    LESSON_LIST_STYLES.forEach(function (pair) {
+      var option = document.createElement("option"); option.value = pair[0]; option.textContent = pair[1];
+      styleSelect.appendChild(option);
+    });
+    styleSelect.addEventListener("change", function () {
+      if (styleSelect.value) applyListStyle(styleSelect.value, false);
+      styleSelect.value = "";
+    });
+    formatBar.appendChild(styleSelect);
+
+    var indentButton = el("button", "lesson-format-btn", "Indent \u2192");
+    indentButton.type = "button"; indentButton.title = "Make the selected list item a sub-topic";
+    indentButton.addEventListener("click", function () { shiftList(2); });
+    var outdentButton = el("button", "lesson-format-btn", "\u2190 Outdent");
+    outdentButton.type = "button"; outdentButton.title = "Move the selected list item back up a level";
+    outdentButton.addEventListener("click", function () { shiftList(-2); });
+    formatBar.appendChild(indentButton); formatBar.appendChild(outdentButton);
+
+    // Word-style keys: Enter continues the list, Enter on an empty item ends it (or goes up a level),
+    // Tab / Shift+Tab indent and outdent, Backspace right after a marker removes the marker.
+    body.addEventListener("keydown", function (event) {
+      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      var value = body.value, pos = body.selectionStart;
+      var lineStart = value.lastIndexOf("\n", pos - 1) + 1;
+      var lineEndIndex = value.indexOf("\n", body.selectionEnd);
+      if (lineEndIndex < 0) lineEndIndex = value.length;
+      var lineIndex = value.slice(0, lineStart).split("\n").length - 1;
+      var lines = value.split("\n");
+      var line = lines[lineIndex] || "";
+      var item = parseLessonItem(line);
+      var collapsed = pos === body.selectionEnd;
+
+      if (event.key === "Tab") {
+        var touchesList = false;
+        for (var i = lineIndex; i <= value.slice(0, lineEndIndex).split("\n").length - 1; i++) {
+          if (parseLessonItem(lines[i] || "")) touchesList = true;
+        }
+        if (!touchesList) return;
+        event.preventDefault();
+        shiftList(event.shiftKey ? -2 : 2);
+        return;
+      }
+
+      if (!item || !collapsed) return;
+      var prefix = lessonPrefixLength(line), column = pos - lineStart;
+
+      if (event.key === "Enter" && !event.shiftKey) {
+        if (column < prefix) return;
+        event.preventDefault();
+        if (item.text.trim() === "") {
+          if (item.indent > 0) {
+            var newIndent = Math.max(0, item.indent - 2);
+            var upStyle = item.kind === "ol" ? (lessonStyleAbove(lines, lineIndex, newIndent) || LESSON_LEVEL_STYLES[Math.min(3, Math.floor(newIndent / 2))]) : "bullet";
+            lines[lineIndex] = new Array(newIndent + 1).join(" ") + (item.kind === "ul" ? "-" : lessonToken(upStyle, 1) + ".") + " ";
+            commitLines(lines, lineIndex, "end");
+          } else {
+            lines[lineIndex] = "";
+            commitLines(lines, lineIndex, "start");
+          }
+          return;
+        }
+        var before = line.slice(0, column), rest = line.slice(column);
+        var nextMarker = item.kind === "ul" ? "-" : lessonToken(item.style, item.value + 1) + ".";
+        lines[lineIndex] = before;
+        lines.splice(lineIndex + 1, 0, new Array(item.indent + 1).join(" ") + nextMarker + " " + rest);
+        commitLines(lines, lineIndex + 1, "marker");
+        return;
+      }
+
+      if (event.key === "Backspace" && column === prefix) {
+        event.preventDefault();
+        lines[lineIndex] = item.text;
+        commitLines(lines, lineIndex, "start");
+      }
     });
     bodyLabel.appendChild(formatBar);
     bodyLabel.appendChild(body); form.appendChild(bodyLabel);
