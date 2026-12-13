@@ -342,7 +342,16 @@
       row.appendChild(out);
     } else {
       row.appendChild(el("span", "who", "View only"));
-      var inn = el("button", "text-btn", "Editor sign in");
+      // A quiet key icon instead of visible "Editor sign in" text.
+      var inn = el("button", "text-btn auth-icon-btn");
+      inn.type = "button";
+      inn.setAttribute("aria-label", "Editor sign in");
+      inn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4"/><path d="m18 5 3 3"/><path d="m15 8 3 3"/></svg>';
+      inn.style.cssText = "opacity:.35;padding:4px 6px;line-height:0;background:none;border:0;cursor:pointer;color:inherit;";
+      inn.addEventListener("mouseenter", function () { inn.style.opacity = ".8"; });
+      inn.addEventListener("mouseleave", function () { inn.style.opacity = ".35"; });
+      inn.addEventListener("focus", function () { inn.style.opacity = ".8"; });
+      inn.addEventListener("blur", function () { inn.style.opacity = ".35"; });
       inn.addEventListener("click", openAuthModal);
       row.appendChild(inn);
     }
@@ -2980,14 +2989,25 @@
       edits[reference] = editor.value.trim();
       rows.push({ verse_reference: reference, text: edits[reference] });
     });
+    if (!rows.length) {
+      soulVerseSaveStatus.textContent = "Ayaw una i-save: wala pa na-load ang mga bersikulo. Hulat gamay ug sulayi usab.";
+      return;
+    }
     soulVerseSave.disabled = true;
     soulVerseSaveStatus.textContent = "Gina-save ang mga kausaban…";
     db.from("soul_verse_edits").upsert(rows, { onConflict: "verse_reference" }).then(function (res) {
       if (res && res.error) throw res.error;
       try { localStorage.setItem(SOUL_VERSE_EDITS_KEY, JSON.stringify(edits)); } catch (e) {}
       soulVerseSaveStatus.textContent = "Na-save ug gipaambit sa tanang mobisita.";
-    }).catch(function () {
-      soulVerseSaveStatus.textContent = "Wala ma-save. Susiha ang koneksyon ug editor permissions.";
+    }).catch(function (err) {
+      if (window.console && console.error) console.error("Saving verses failed:", err);
+      var code = err && err.code ? String(err.code) : "";
+      var reason = !navigator.onLine ? "Offline ka karon."
+        : code === "42P01" || code === "PGRST205" ? "Wala pa'y 'soul_verse_edits' table sa Supabase."
+        : code === "42501" ? "Wala'y permiso ang account (Supabase policy)."
+        : code === "42P10" || code === "23505" ? "Kulang ang unique key sa 'verse_reference' column."
+        : (err && err.message) ? err.message : "";
+      soulVerseSaveStatus.textContent = "Wala ma-save." + (reason ? " " + reason : "") + (code ? " [" + code + "]" : "");
     }).then(function () { soulVerseSave.disabled = false; });
   });
 
